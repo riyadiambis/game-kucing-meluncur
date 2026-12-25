@@ -1,0 +1,3237 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <script src="ofi-game.js" data-game="ciko" data-kelas="1,2,3,4,5,6,7,8,9" data-asli="3" data-judul="Kucing Meluncur" data-ket="Luncur ke gerbang yang jawabannya benar!" data-mulai="#start-btn" data-tutup="#start-screen" data-atur=""></script>
+  <link rel="stylesheet" href="huruf.css">
+  <link rel="icon" href="ikon.png">
+  <link rel="manifest" href="manifest.json">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Kucing Meluncur ke Istana Ikan</title>
+  <!-- Google Fonts: Baloo 2 -->
+  <!-- Three.js CDN -->
+  <script src="three.min.js"></script>
+
+  <style>
+    :root {
+      --font-main: 'Baloo 2', cursive, sans-serif;
+      --red-gate: #ff5252;
+      --red-dark: #c62828;
+      --blue-gate: #29b6f6;
+      --blue-dark: #0277bd;
+      --yellow-gate: #ffca28;
+      --yellow-dark: #f57f17;
+      --green-gate: #66bb6a;
+      --green-dark: #2e7d32;
+      --grey-gate: #9e9e9e;
+      --grey-dark: #616161;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      font-family: var(--font-main);
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #87CEEB;
+      touch-action: manipulation;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Lapisan UI Utama */
+    #ui-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 12px 16px 18px 16px;
+    }
+
+    /* HUD Atas */
+    .hud-bar {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      max-width: 980px;
+      margin: 0 auto;
+      opacity: 0;
+      transform: translateY(-20px);
+      transition: opacity 0.4s ease, transform 0.4s ease;
+    }
+
+    .hud-bar.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .hud-pill {
+      background: rgba(255, 255, 255, 0.92);
+      border: 3px solid #ffffff;
+      border-radius: 999px;
+      padding: 6px 16px;
+      box-shadow: 0 6px 0 rgba(0, 0, 0, 0.12), 0 8px 16px rgba(0, 0, 0, 0.12);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    #fish-counter-pill {
+      background: linear-gradient(180deg, #fff9db 0%, #ffec99 100%);
+      border-color: #ffd43b;
+      min-width: 105px;
+      justify-content: center;
+      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    #fish-counter-pill.pop {
+      transform: scale(1.25);
+    }
+
+    .fish-svg {
+      width: 30px;
+      height: 30px;
+      flex-shrink: 0;
+      filter: drop-shadow(0 2px 2px rgba(0,0,0,0.15));
+    }
+
+    #fish-count {
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: #d9480f;
+      line-height: 1;
+    }
+
+    .hud-center {
+      justify-self: center;
+      text-align: center;
+      background: rgba(255, 255, 255, 0.92);
+      border: 3px solid #ffffff;
+      border-radius: 22px;
+      padding: 4px 18px;
+      box-shadow: 0 6px 0 rgba(0, 0, 0, 0.12), 0 8px 16px rgba(0, 0, 0, 0.12);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    #hud-zone-name {
+      font-size: 1rem;
+      font-weight: 800;
+      color: #1971c2;
+      line-height: 1.15;
+    }
+
+    #hud-question-progress {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #5c7cfa;
+      line-height: 1.1;
+    }
+
+    #mute-btn {
+      background: rgba(255, 255, 255, 0.95);
+      border: 3px solid #ffffff;
+      border-radius: 50%;
+      width: 52px;
+      height: 52px;
+      font-size: 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      pointer-events: auto;
+      box-shadow: 0 6px 0 rgba(0, 0, 0, 0.15), 0 8px 16px rgba(0, 0, 0, 0.15);
+      transition: transform 0.15s ease;
+    }
+
+    #mute-btn:active {
+      transform: translateY(3px);
+    }
+
+    /* Papan Soal di Bawah HUD */
+    #question-board-wrapper {
+      width: 100%;
+      max-width: 760px;
+      margin: 8px auto auto auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      pointer-events: none;
+    }
+
+    #question-board {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      border: 4px solid #ffffff;
+      border-radius: 28px;
+      padding: 12px 22px;
+      box-shadow: 0 8px 0 rgba(25, 113, 194, 0.18), 0 14px 28px rgba(0, 0, 0, 0.16);
+      text-align: center;
+      opacity: 0;
+      transform: translateY(-16px) scale(0.95);
+      transition: opacity 0.35s ease, transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    #question-board.visible {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    #question-text {
+      font-size: 52px; /* Minimal 48px sesuai instruksi */
+      font-weight: 800;
+      color: #183153;
+      line-height: 1.18;
+      letter-spacing: 1px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    /* Mode soal cerita (Soal 19 & 20) */
+    #question-board.story-problem {
+      padding: 16px 26px;
+    }
+
+    #question-board.story-problem #question-text {
+      font-size: 26px; /* Minimal 24px rata tengah */
+      letter-spacing: 0.2px;
+      line-height: 1.35;
+    }
+
+    /* Kotak kosong berkedip untuk Zona 3 (Gua Angka Hilang) */
+    .missing-box {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 68px;
+      height: 64px;
+      padding: 0 12px;
+      border: 4px dashed #9c36b5;
+      background: #f8f0fc;
+      border-radius: 16px;
+      color: #9c36b5;
+      font-weight: 800;
+      font-size: 48px;
+      animation: blinkBox 1.3s infinite ease-in-out;
+      position: relative;
+      vertical-align: middle;
+    }
+
+    .missing-box.filled {
+      animation: popBox 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+      border-style: solid;
+      border-color: #2b8a3e;
+      background: #d3f9d8;
+      color: #2b8a3e;
+    }
+
+    @keyframes blinkBox {
+      0%, 100% {
+        background-color: #f3d9fa;
+        border-color: #ae3ec9;
+        transform: scale(1);
+        box-shadow: 0 0 0 rgba(174, 62, 201, 0);
+      }
+      50% {
+        background-color: #ffffff;
+        border-color: #f06595;
+        transform: scale(1.06);
+        box-shadow: 0 0 16px rgba(240, 101, 149, 0.45);
+      }
+    }
+
+    @keyframes popBox {
+      0% { transform: scale(1.35); }
+      100% { transform: scale(1); }
+    }
+
+    /* Kotak Petunjuk di dalam Papan Soal */
+    #hint-box {
+      margin-top: 8px;
+      background: #fff3bf;
+      border: 2px solid #fcc419;
+      border-radius: 18px;
+      padding: 8px 16px;
+      color: #b45309;
+      font-size: 1.15rem;
+      font-weight: 700;
+      display: none;
+      animation: fadeSlideIn 0.3s ease;
+    }
+
+    #hint-box.visible {
+      display: block;
+    }
+
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(-6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Pesan Umpan Balik ("Betul!" / "Betul! Kamu tidak menyerah!") */
+    #feedback-banner {
+      margin-top: 10px;
+      background: linear-gradient(180deg, #51cf66 0%, #2f9e44 100%);
+      color: #ffffff;
+      border: 4px solid #ffffff;
+      border-radius: 999px;
+      padding: 8px 28px;
+      font-size: 1.65rem;
+      font-weight: 800;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
+      opacity: 0;
+      transform: scale(0.7);
+      transition: opacity 0.25s ease, transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+      pointer-events: none;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+    }
+
+    #feedback-banner.visible {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    /* Tombol Kontrol ◀, MAJU!, ▶ di Bagian Bawah Layar */
+    #answer-buttons-container {
+      width: 100%;
+      max-width: 620px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 1.65fr 1fr;
+      align-items: center;
+      gap: 14px;
+      opacity: 0;
+      transform: translateY(30px);
+      transition: opacity 0.35s ease, transform 0.35s ease;
+      pointer-events: none;
+    }
+
+    #answer-buttons-container.visible {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    .ctrl-btn {
+      border-radius: 26px;
+      border: 4px solid #ffffff;
+      color: #ffffff;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.15s ease, filter 0.2s ease, background 0.25s ease, box-shadow 0.25s ease;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.25);
+      position: relative;
+      touch-action: manipulation;
+    }
+
+    .arrow-btn {
+      min-height: 70px;
+      font-size: 2.1rem;
+      background: linear-gradient(180deg, #4dabf7 0%, #1971c2 100%);
+      box-shadow: 0 7px 0 #0b4f8a, 0 10px 18px rgba(0, 0, 0, 0.22);
+    }
+
+    .maju-btn {
+      min-height: 80px;
+      font-size: 2.05rem;
+      letter-spacing: 1px;
+      background: linear-gradient(180deg, #ff922b 0%, #f76707 100%);
+      box-shadow: 0 8px 0 #c92a2a, 0 12px 22px rgba(0, 0, 0, 0.28);
+    }
+
+    .ctrl-btn:active:not(:disabled) {
+      transform: translateY(5px);
+    }
+
+    .maju-btn:disabled {
+      background: linear-gradient(180deg, #bdbdbd 0%, var(--grey-gate) 100%) !important;
+      box-shadow: 0 6px 0 var(--grey-dark) !important;
+      color: #eeeeee !important;
+      text-shadow: none !important;
+      cursor: default;
+      transform: translateY(2px);
+      opacity: 0.88;
+    }
+
+    .arrow-btn.blink-cue {
+      animation: arrowBlinkCue 0.6s ease-in-out 4;
+    }
+
+    @keyframes arrowBlinkCue {
+      0%, 100% {
+        transform: scale(1);
+        filter: brightness(1);
+        border-color: #ffffff;
+      }
+      50% {
+        transform: scale(1.1);
+        filter: brightness(1.25);
+        border-color: #ffd43b;
+        box-shadow: 0 0 22px rgba(255, 212, 59, 0.85), 0 7px 0 #0b4f8a;
+      }
+    }
+
+    /* Layar Pembuka & Layar Akhir */
+    .overlay-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 28px 20px 36px 20px;
+      pointer-events: auto;
+      transition: opacity 0.45s ease, visibility 0.45s ease;
+    }
+
+    .overlay-screen.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .title-card {
+      background: rgba(255, 255, 255, 0.92);
+      border: 5px solid #ffffff;
+      border-radius: 32px;
+      padding: 16px 28px;
+      text-align: center;
+      max-width: 640px;
+      box-shadow: 0 10px 0 rgba(25, 113, 194, 0.2), 0 18px 36px rgba(0, 0, 0, 0.22);
+      animation: floatCard 3s ease-in-out infinite;
+    }
+
+    @keyframes floatCard {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+    }
+
+    .game-title {
+      font-size: clamp(2rem, 5.5vw, 3.3rem);
+      font-weight: 800;
+      color: #f76707;
+      text-shadow: 0 3px 0 #ffd8a8;
+      line-height: 1.1;
+    }
+
+    .game-subtitle {
+      margin-top: 6px;
+      font-size: clamp(1.05rem, 2.8vw, 1.35rem);
+      font-weight: 700;
+      color: #1971c2;
+    }
+
+    .big-cta-btn {
+      min-height: 74px;
+      padding: 14px 48px;
+      font-size: clamp(1.6rem, 4.5vw, 2.2rem);
+      font-weight: 800;
+      color: #ffffff;
+      background: linear-gradient(180deg, #ff922b 0%, #f76707 100%);
+      border: 5px solid #ffffff;
+      border-radius: 999px;
+      box-shadow: 0 9px 0 #c92a2a, 0 16px 28px rgba(0, 0, 0, 0.3);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+      animation: pulseBtn 1.8s infinite ease-in-out;
+    }
+
+    .big-cta-btn:active {
+      transform: translateY(6px);
+    }
+
+    @keyframes pulseBtn {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+    }
+
+    /* Kotak Isian Nama Pemain di Layar Pembuka */
+    .start-bottom-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      width: 100%;
+      max-width: 420px;
+    }
+
+    .name-input-card {
+      background: rgba(255, 255, 255, 0.95);
+      border: 4px solid #ffffff;
+      border-radius: 24px;
+      padding: 12px 20px 14px 20px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 8px 0 rgba(25, 113, 194, 0.2), 0 12px 24px rgba(0, 0, 0, 0.2);
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .name-input-card.shake {
+      border-color: #ff5252;
+      animation: shakeInput 0.4s ease;
+    }
+
+    @keyframes shakeInput {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-8px); }
+      50% { transform: translateX(8px); }
+      75% { transform: translateX(-5px); }
+    }
+
+    .name-input-label {
+      display: block;
+      font-size: 1.3rem;
+      font-weight: 800;
+      color: #1971c2;
+      margin-bottom: 6px;
+    }
+
+    #player-name-input {
+      width: 100%;
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: #183153;
+      background: #f1f7ff;
+      border: 3px solid #74c0fc;
+      border-radius: 16px;
+      padding: 8px 14px;
+      text-align: center;
+      outline: none;
+      user-select: text;
+      -webkit-user-select: text;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+
+    #player-name-input:focus {
+      border-color: #f76707;
+      background: #ffffff;
+    }
+
+    #name-error-msg {
+      color: #e03131;
+      font-size: 0.95rem;
+      font-weight: 700;
+      margin-top: 6px;
+      display: none;
+    }
+
+    #name-error-msg.visible {
+      display: block;
+    }
+
+    /* Bintang di Layar Akhir Anak */
+    .end-stars-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin: 4px 0 8px 0;
+    }
+
+    .star-icon {
+      font-size: 3.1rem;
+      line-height: 1;
+      filter: drop-shadow(0 4px 0 rgba(0, 0, 0, 0.15));
+      transition: transform 0.3s ease;
+    }
+
+    .star-icon.earned {
+      color: #fcc419;
+      animation: popStar 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+    }
+
+    .star-icon.empty {
+      color: #dee2e6;
+      filter: none;
+    }
+
+    @keyframes popStar {
+      0% { transform: scale(0) rotate(-25deg); opacity: 0; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+
+    /* Tombol Kecil Laporan untuk Guru di Pojok Bawah Layar Akhir */
+    #teacher-report-btn {
+      position: fixed;
+      right: 18px;
+      bottom: 16px;
+      z-index: 35;
+      background: rgba(255, 255, 255, 0.92);
+      color: #183153;
+      border: 3px solid #74c0fc;
+      border-radius: 999px;
+      padding: 8px 18px;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 5px 0 rgba(25, 113, 194, 0.2), 0 8px 16px rgba(0, 0, 0, 0.18);
+      transition: transform 0.15s ease, background 0.2s ease;
+    }
+
+    #teacher-report-btn:active {
+      transform: translateY(3px);
+    }
+
+    /* Panel Modal Laporan untuk Guru */
+    #teacher-report-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(15, 32, 67, 0.65);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.3s ease, visibility 0.3s ease;
+    }
+
+    #teacher-report-modal.visible {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    .report-panel {
+      background: #ffffff;
+      border: 5px solid #74c0fc;
+      border-radius: 28px;
+      width: 100%;
+      max-width: 580px;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      padding: 20px 22px;
+      box-shadow: 0 12px 0 rgba(0, 0, 0, 0.2), 0 20px 45px rgba(0, 0, 0, 0.35);
+      color: #183153;
+    }
+
+    .report-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 2px solid #e7f5ff;
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+    }
+
+    .report-title {
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: #1971c2;
+    }
+
+    .report-close-btn {
+      background: #f1f3f5;
+      border: none;
+      border-radius: 50%;
+      width: 38px;
+      height: 38px;
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: #495057;
+      cursor: pointer;
+    }
+
+    .report-body {
+      overflow-y: auto;
+      padding-right: 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      font-size: 1.02rem;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .report-meta-grid {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px 16px;
+      background: #f8f9fa;
+      border: 2px solid #e9ecef;
+      border-radius: 18px;
+      padding: 12px 16px;
+      align-items: center;
+    }
+
+    .report-meta-info div {
+      font-weight: 700;
+      line-height: 1.4;
+    }
+
+    .report-score-badge {
+      background: #e7f5ff;
+      border: 3px solid #339af0;
+      border-radius: 18px;
+      padding: 8px 16px;
+      text-align: center;
+    }
+
+    .report-score-label {
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: #1971c2;
+      text-transform: uppercase;
+    }
+
+    .report-score-val {
+      font-size: 2.1rem;
+      font-weight: 800;
+      color: #1971c2;
+      line-height: 1;
+    }
+
+    .report-section-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: #1971c2;
+      margin-bottom: 4px;
+    }
+
+    .report-zone-list {
+      background: #fff9db;
+      border: 2px solid #ffec99;
+      border-radius: 16px;
+      padding: 10px 14px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 6px 12px;
+      font-weight: 700;
+      color: #5c3c00;
+    }
+
+    .report-wrong-list {
+      background: #fff5f5;
+      border: 2px solid #ffc9c9;
+      border-radius: 16px;
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #c92a2a;
+    }
+
+    .report-wrong-list.all-correct {
+      background: #ebfbee;
+      border-color: #b2f2bb;
+      color: #2b8a3e;
+    }
+
+    .report-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 2px solid #e7f5ff;
+    }
+
+    .wa-btn {
+      flex: 1 1 220px;
+      min-height: 52px;
+      background: linear-gradient(180deg, #40c057 0%, #2b8a3e 100%);
+      color: #ffffff;
+      border: 3px solid #ffffff;
+      border-radius: 16px;
+      font-size: 1.1rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 5px 0 #1b5e20, 0 8px 16px rgba(0, 0, 0, 0.18);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 8px 14px;
+    }
+
+    .wa-btn:active {
+      transform: translateY(3px);
+    }
+
+    .copy-btn {
+      flex: 1 1 150px;
+      min-height: 52px;
+      background: linear-gradient(180deg, #4dabf7 0%, #1971c2 100%);
+      color: #ffffff;
+      border: 3px solid #ffffff;
+      border-radius: 16px;
+      font-size: 1.05rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 5px 0 #0b4f8a, 0 8px 16px rgba(0, 0, 0, 0.18);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 14px;
+    }
+
+    .copy-btn:active {
+      transform: translateY(3px);
+    }
+
+    /* Overlay Transisi Zona */
+    #zone-transition-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 25;
+      background: rgba(15, 32, 67, 0.58);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.35s ease, visibility 0.35s ease;
+      pointer-events: none;
+    }
+
+    #zone-transition-overlay.visible {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    .zone-card {
+      background: #ffffff;
+      border: 6px solid #ffd43b;
+      border-radius: 34px;
+      padding: 26px 32px;
+      max-width: 600px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 12px 0 rgba(0, 0, 0, 0.2), 0 20px 45px rgba(0, 0, 0, 0.35);
+      transform: scale(0.85);
+      transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    #zone-transition-overlay.visible .zone-card {
+      transform: scale(1);
+    }
+
+    #zone-overlay-badge {
+      display: inline-block;
+      background: #e7f5ff;
+      color: #1971c2;
+      font-weight: 800;
+      font-size: 1.1rem;
+      padding: 4px 18px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+
+    #zone-overlay-title {
+      font-size: clamp(1.8rem, 5vw, 2.7rem);
+      font-weight: 800;
+      color: #d9480f;
+      line-height: 1.15;
+      margin-bottom: 12px;
+    }
+
+    #zone-overlay-story {
+      font-size: clamp(1.2rem, 3.2vw, 1.5rem);
+      font-weight: 700;
+      color: #2b4c7e;
+      line-height: 1.35;
+    }
+
+    /* Layar Akhir (Istana Ikan) */
+    .end-card {
+      background: rgba(255, 255, 255, 0.95);
+      border: 6px solid #ffd43b;
+      border-radius: 34px;
+      padding: 24px 30px;
+      max-width: 580px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 12px 0 rgba(0, 0, 0, 0.18), 0 20px 45px rgba(0, 0, 0, 0.3);
+      margin-top: auto;
+      margin-bottom: auto;
+    }
+
+    .end-title {
+      font-size: clamp(1.75rem, 4.8vw, 2.5rem);
+      font-weight: 800;
+      color: #1971c2;
+      line-height: 1.2;
+      margin-bottom: 14px;
+    }
+
+    .end-fish-box {
+      background: linear-gradient(180deg, #fff9db 0%, #ffec99 100%);
+      border: 3px solid #fcc419;
+      border-radius: 24px;
+      padding: 14px 20px;
+      margin: 14px auto 22px auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .end-fish-number {
+      font-size: 2.6rem;
+      font-weight: 800;
+      color: #d9480f;
+      line-height: 1;
+    }
+
+    .end-fish-label {
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: #5c3c00;
+      text-align: left;
+    }
+
+    /* Animasi Ikan Terbang & Angka Terbang */
+    .flying-item {
+      position: fixed;
+      z-index: 40;
+      pointer-events: none;
+      font-weight: 800;
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.65s ease;
+    }
+
+    /* Confetti Layar Akhir */
+    #confetti-container {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 28;
+      overflow: hidden;
+    }
+
+    .confetti-piece {
+      position: absolute;
+      width: 12px;
+      height: 20px;
+      border-radius: 4px;
+      top: -24px;
+      animation: confettiFall linear forwards;
+    }
+
+    @keyframes confettiFall {
+      0% {
+        transform: translateY(0) rotate(0deg);
+        opacity: 1;
+      }
+      100% {
+        transform: translateY(108vh) rotate(720deg);
+        opacity: 0.9;
+      }
+    }
+
+    /* Responsif untuk layar HP tegak / kecil */
+    @media (max-width: 600px) {
+      #ui-layer {
+        padding: 8px 10px 12px 10px;
+      }
+      .hud-pill {
+        padding: 4px 12px;
+      }
+      #fish-count {
+        font-size: 1.3rem;
+      }
+      #hud-zone-name {
+        font-size: 0.85rem;
+      }
+      #hud-question-progress {
+        font-size: 0.78rem;
+      }
+      #mute-btn {
+        width: 44px;
+        height: 44px;
+        font-size: 1.25rem;
+      }
+      #question-board {
+        padding: 10px 14px;
+        border-radius: 22px;
+      }
+      #question-text {
+        font-size: 48px; /* Tetap minimal 48px sesuai syarat */
+      }
+      #question-board.story-problem #question-text {
+        font-size: 24px; /* Tetap minimal 24px sesuai syarat */
+      }
+      .missing-box {
+        min-width: 58px;
+        height: 56px;
+        font-size: 44px;
+      }
+      #hint-box {
+        font-size: 1rem;
+        padding: 6px 12px;
+      }
+      #answer-buttons-container {
+        gap: 10px;
+      }
+      .arrow-btn {
+        min-height: 64px;
+        font-size: 1.85rem;
+        border-radius: 20px;
+      }
+      .maju-btn {
+        min-height: 72px;
+        font-size: 1.75rem;
+        border-radius: 22px;
+      }
+    }
+  </style>
+  <style>.ofi-tanam .ofi-luar{display:none!important}.ofi-tanam #name-input-card,.ofi-tanam .name-input-card{display:none!important}
+@media (max-height:520px) and (orientation:landscape){#question-board-wrapper{margin-top:2px;max-width:560px}#question-board,#question-board.story-problem{padding:3px 18px;border-width:3px;border-radius:18px}#question-text{font-size:30px}#question-board.story-problem #question-text{font-size:19px}.missing-box{transform:scale(.8)}
+#answer-buttons-container{max-width:none;grid-template-columns:84px 84px 1fr 150px;gap:10px}#answer-buttons-container #btn-left{order:0}#answer-buttons-container #btn-right{order:1}#answer-buttons-container::before{content:"";order:2}#answer-buttons-container #btn-maju{order:3}.arrow-btn,.maju-btn{min-height:60px}.maju-btn{font-size:1.6rem}}
+</style>
+</head>
+<body>
+
+  <!-- Kanvas Dunia 3D -->
+  <div id="canvas-container"></div>
+
+  <!-- Wadah Confetti untuk Pesta Istana Ikan -->
+  <div id="confetti-container"></div>
+
+  <!-- Lapisan HUD & Kontrol Permainan -->
+  <div id="ui-layer">
+    <!-- Baris HUD Atas -->
+    <div id="hud-bar" class="hud-bar">
+      <!-- Kiri Atas: Ikon Ikan + Jumlah Ikan -->
+      <div id="fish-counter-pill" class="hud-pill" aria-label="Jumlah Ikan">
+        <svg class="fish-svg" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M52 32C52 32 62 20 62 16C62 12 54 22 46 26C39 16 25 14 14 22C5 28 2 32 2 32C2 32 5 36 14 42C25 50 39 48 46 38C54 42 62 52 62 48C62 44 52 32 52 32Z" fill="#FF922B" stroke="#D9480F" stroke-width="4" stroke-linejoin="round"/>
+          <circle cx="16" cy="29" r="4" fill="#183153"/>
+          <circle cx="15" cy="28" r="1.5" fill="#FFFFFF"/>
+          <path d="M28 22C32 28 32 36 28 42" stroke="#FFD8A8" stroke-width="4" stroke-linecap="round"/>
+        </svg>
+        <span id="fish-count">0</span>
+      </div>
+
+      <!-- Tengah Atas: Nama Zona & Nomor Soal -->
+      <div class="hud-center">
+        <div id="hud-zone-name">Zona 1: Taman Tambah-Tambah</div>
+        <div id="hud-question-progress">Soal 1 dari 20</div>
+      </div>
+
+      <!-- Kanan Atas: Tombol Mute -->
+      <button id="mute-btn" type="button" title="Suara" aria-label="Tombol Suara">🔊</button>
+    </div>
+
+    <!-- Papan Soal di Bawah HUD -->
+    <div id="question-board-wrapper">
+      <div id="question-board">
+        <div id="question-text">5 + 3 = ...</div>
+        <div id="hint-box"></div>
+      </div>
+      <div id="feedback-banner">Betul!</div>
+    </div>
+
+    <!-- Kontrol 3 Tombol Besar di Bagian Bawah Layar: ◀, MAJU!, ▶ -->
+    <div id="answer-buttons-container">
+      <button id="btn-left" class="ctrl-btn arrow-btn" type="button" aria-label="Geser Kiri">◀</button>
+      <button id="btn-maju" class="ctrl-btn maju-btn" type="button" disabled>MAJU!</button>
+      <button id="btn-right" class="ctrl-btn arrow-btn" type="button" aria-label="Geser Kanan">▶</button>
+    </div>
+  </div>
+
+  <!-- Layar Pembuka -->
+  <div id="start-screen" class="overlay-screen">
+    <div class="title-card">
+      <h1 class="game-title">Kucing Meluncur ke Istana Ikan</h1>
+      <p class="game-subtitle">Bantu Ciko melewati gerbang angka menuju pesta ikan!</p>
+    </div>
+    <div class="start-bottom-box">
+      <div id="name-input-card" class="name-input-card">
+        <label for="player-name-input" class="name-input-label">Siapa namamu?</label>
+        <input id="player-name-input" type="text" maxlength="20" placeholder="Ketik namamu di sini..." autocomplete="off" />
+        <div id="name-error-msg">Isi namamu dulu ya sebelum bermain! 😊</div>
+      </div>
+      <button id="start-btn" class="big-cta-btn" type="button">Ayo Main!</button>
+    </div>
+  </div>
+
+  <!-- Layar Transisi Zona -->
+  <div id="zone-transition-overlay">
+    <div class="zone-card">
+      <div id="zone-overlay-badge">ZONA BARU</div>
+      <h2 id="zone-overlay-title">Taman Tambah-Tambah</h2>
+      <p id="zone-overlay-story">Ciko masuk taman. Ayo bantu Ciko membuka gerbang dengan menjumlahkan!</p>
+    </div>
+  </div>
+
+  <!-- Layar Akhir (Istana Ikan) -->
+  <div id="end-screen" class="overlay-screen hidden">
+    <div class="end-card">
+      <h2 class="end-title">Hore! Kamu berhasil sampai Istana Ikan!</h2>
+      <!-- Bintang 1 sampai 3 (Tanpa Angka Nilai untuk Anak) -->
+      <div id="end-stars-container" class="end-stars-row" aria-label="Bintang Prestasi">
+        <span class="star-icon earned">★</span>
+        <span class="star-icon earned">★</span>
+        <span class="star-icon earned">★</span>
+      </div>
+      <div class="end-fish-box">
+        <svg class="fish-svg" style="width: 54px; height: 54px;" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M52 32C52 32 62 20 62 16C62 12 54 22 46 26C39 16 25 14 14 22C5 28 2 32 2 32C2 32 5 36 14 42C25 50 39 48 46 38C54 42 62 52 62 48C62 44 52 32 52 32Z" fill="#FF922B" stroke="#D9480F" stroke-width="4" stroke-linejoin="round"/>
+          <circle cx="16" cy="29" r="4" fill="#183153"/>
+          <circle cx="15" cy="28" r="1.5" fill="#FFFFFF"/>
+          <path d="M28 22C32 28 32 36 28 42" stroke="#FFD8A8" stroke-width="4" stroke-linecap="round"/>
+        </svg>
+        <div>
+          <div class="end-fish-number" id="final-fish-count">20</div>
+          <div class="end-fish-label">Ikan Dikumpulkan</div>
+        </div>
+      </div>
+      <div>
+        <button id="replay-btn" class="big-cta-btn" type="button">Main Lagi</button>
+      </div>
+    </div>
+    <button id="teacher-report-btn" type="button">📋 Laporan untuk Guru</button>
+  </div>
+
+  <!-- Panel Modal Laporan untuk Guru -->
+  <div id="teacher-report-modal" role="dialog" aria-labelledby="report-modal-title">
+    <div class="report-panel">
+      <div class="report-header">
+        <h3 id="report-modal-title" class="report-title">📋 Laporan untuk Guru</h3>
+        <button id="close-report-btn" class="report-close-btn" type="button" aria-label="Tutup">✕</button>
+      </div>
+      <div class="report-body">
+        <div class="report-meta-grid">
+          <div class="report-meta-info">
+            <div>Nama: <span id="rep-player-name">-</span></div>
+            <div>Tanggal: <span id="rep-date">-</span></div>
+            <div>Lama Bermain: <span id="rep-duration">-</span></div>
+          </div>
+          <div class="report-score-badge">
+            <div class="report-score-label">Nilai</div>
+            <div class="report-score-val" id="rep-score">100</div>
+          </div>
+        </div>
+
+        <div>
+          <div class="report-section-title">Rekap per Zona (Benar Percobaan Pertama):</div>
+          <div id="rep-zone-summary" class="report-zone-list"></div>
+        </div>
+
+        <div>
+          <div class="report-section-title">Daftar Soal Tidak Benar di Percobaan Pertama:</div>
+          <div id="rep-wrong-questions" class="report-wrong-list"></div>
+        </div>
+      </div>
+      <div class="report-actions">
+        <button id="send-wa-btn" class="wa-btn ofi-luar" type="button">💬 Kirim ke WhatsApp Guru</button>
+        <button id="copy-report-btn" class="copy-btn" type="button">📄 Salin Laporan</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /*************************************************************************
+     * DATA ZONA & DAFTAR 20 SOAL (PERSIS SESUAI SPESIFIKASI)
+     *************************************************************************/
+    const ZONES = [
+      {
+        id: 1,
+        name: "Zona 1: Taman Tambah-Tambah",
+        shortTitle: "Taman Tambah-Tambah",
+        story: "Ciko masuk taman. Ayo bantu Ciko membuka gerbang dengan menjumlahkan!",
+        skyColor: 0x87CEEB,
+        fogColor: 0x9be2ff
+      },
+      {
+        id: 2,
+        name: "Zona 2: Jembatan Kurang-Kurang",
+        shortTitle: "Jembatan Kurang-Kurang",
+        story: "Ciko sampai di jembatan. Jawab soal pengurangan biar gerbangnya terbuka!",
+        skyColor: 0x66d9e8,
+        fogColor: 0x99e9f2
+      },
+      {
+        id: 3,
+        name: "Zona 3: Gua Angka Hilang",
+        shortTitle: "Gua Angka Hilang",
+        story: "Di dalam gua, ada angka yang bersembunyi di kotak! Temukan angkanya.",
+        skyColor: 0x2b194d,
+        fogColor: 0x3b2366
+      },
+      {
+        id: 4,
+        name: "Zona 4: Gerbang Istana Ikan",
+        shortTitle: "Gerbang Istana Ikan",
+        story: "Sudah dekat! Penjaga gerbang istana memberi 2 soal terakhir.",
+        skyColor: 0x74c0fc,
+        fogColor: 0xa5d8ff
+      }
+    ];
+
+    const QUESTIONS = [
+      // ZONA 1: Taman Tambah-Tambah
+      { zone: 1, q: "5 + 3 = ...", options: { A: "7", B: "8", C: "9", D: "6" }, correct: "B", hint: "Mulai dari 5, lalu hitung maju 3 kali." },
+      { zone: 1, q: "12 + 6 = ...", options: { A: "16", B: "17", C: "19", D: "18" }, correct: "D", hint: "Satuannya dulu: 2 + 6 berapa?" },
+      { zone: 1, q: "20 + 30 = ...", options: { A: "50", B: "40", C: "60", D: "23" }, correct: "A", hint: "2 puluhan ditambah 3 puluhan jadi berapa puluhan?" },
+      { zone: 1, q: "24 + 15 = ...", options: { A: "38", B: "49", C: "39", D: "29" }, correct: "C", hint: "Satuan: 4 + 5. Puluhan: 2 + 1." },
+      { zone: 1, q: "36 + 7 = ...", options: { A: "42", B: "33", C: "43", D: "44" }, correct: "C", hint: "6 + 7 = 13. Angka 1-nya disimpan ke puluhan ya." },
+      { zone: 1, q: "45 + 28 = ...", options: { A: "63", B: "74", C: "72", D: "73" }, correct: "D", hint: "5 + 8 = 13, simpan 1. Lalu 4 + 2 + 1." },
+
+      // ZONA 2: Jembatan Kurang-Kurang
+      { zone: 2, q: "9 - 4 = ...", options: { A: "5", B: "6", C: "4", D: "13" }, correct: "A", hint: "Mulai dari 9, hitung mundur 4 kali." },
+      { zone: 2, q: "17 - 5 = ...", options: { A: "13", B: "11", C: "12", D: "22" }, correct: "C", hint: "Satuannya dulu: 7 - 5 berapa?" },
+      { zone: 2, q: "50 - 20 = ...", options: { A: "70", B: "30", C: "20", D: "40" }, correct: "B", hint: "5 puluhan dikurangi 2 puluhan." },
+      { zone: 2, q: "48 - 23 = ...", options: { A: "35", B: "24", C: "26", D: "25" }, correct: "D", hint: "Satuan: 8 - 3. Puluhan: 4 - 2." },
+      { zone: 2, q: "32 - 8 = ...", options: { A: "24", B: "26", C: "34", D: "40" }, correct: "A", hint: "2 tidak cukup dikurangi 8, jadi pinjam 1 puluhan. 12 - 8 berapa?" },
+      { zone: 2, q: "61 - 27 = ...", options: { A: "44", B: "33", C: "46", D: "34" }, correct: "D", hint: "Pinjam dulu: 11 - 7. Puluhannya tinggal 5 - 2." },
+
+      // ZONA 3: Gua Angka Hilang
+      { zone: 3, q: "4 + ☐ = 10", options: { A: "5", B: "14", C: "6", D: "7" }, correct: "C", hint: "4 ditambah berapa supaya jadi 10? Coba hitung maju dari 4." },
+      { zone: 3, q: "☐ + 5 = 12", options: { A: "7", B: "17", C: "8", D: "6" }, correct: "A", hint: "Berapa ditambah 5 jadi 12? Coba 12 - 5." },
+      { zone: 3, q: "15 - ☐ = 9", options: { A: "24", B: "5", C: "7", D: "6" }, correct: "D", hint: "Dari 15 mundur sampai 9, berapa langkah?" },
+      { zone: 3, q: "☐ - 4 = 11", options: { A: "7", B: "15", C: "14", D: "16" }, correct: "B", hint: "Angka berapa yang dikurangi 4 sisa 11? Coba 11 + 4." },
+      { zone: 3, q: "30 + ☐ = 50", options: { A: "80", B: "10", C: "20", D: "30" }, correct: "C", hint: "3 puluhan, butuh berapa puluhan lagi biar jadi 5 puluhan?" },
+      { zone: 3, q: "☐ - 10 = 25", options: { A: "15", B: "25", C: "45", D: "35" }, correct: "D", hint: "Coba 25 + 10." },
+
+      // ZONA 4: Gerbang Istana Ikan
+      { zone: 4, q: "Ciko punya 14 ikan. Temannya memberi 9 ikan lagi. Berapa ikan Ciko sekarang?", options: { A: "23", B: "22", C: "5", D: "24" }, correct: "A", hint: "Diberi lagi berarti ditambah. 14 + 9." },
+      { zone: 4, q: "Ada 30 kue ikan di meja pesta. Ciko memakan 12 kue. Berapa kue yang tersisa?", options: { A: "42", B: "18", C: "22", D: "28" }, correct: "B", hint: "Dimakan berarti dikurangi. 30 - 12." }
+    ];
+
+function muatHuruf(ctx, teks, besar, lebar, gaya) { let u = besar; do { ctx.font = gaya.replace('#', u); u -= 4 } while (u > 24 && ctx.measureText(teks).width > lebar) }
+    // Kelas selain 3 memakai bank soal bersama, diacak lagi setiap main.
+    function isiBank() {
+      if (!OFI.bank) return;
+      const b = OFI.buatSoal(OFI.kelas, [5, 5, 5, 5]);
+      QUESTIONS.splice(0, QUESTIONS.length, ...b.soal.map((s) => ({ zone: s.zona, q: s.q, hint: s.h, options: { A: s.pilihan[0], B: s.pilihan[1], C: s.pilihan[2], D: s.pilihan[3] }, correct: "ABCD"[s.pilihan.indexOf(s.a)] })));
+      ZONES.forEach((z, i) => { z.shortTitle = b.topik[i]; z.name = `Zona ${i + 1}: ${b.topik[i]}`; z.story = `Bantu Ciko membuka gerbang dengan soal ${b.topik[i]}!`; ZONA_LAPORAN[i] = { id: i + 1, label: `Zona ${i + 1} ${b.topik[i]}`, total: 5 }; });
+    }
+    const ZONA_LAPORAN = [];
+    isiBank();
+
+    /*************************************************************************
+     * SISTEM SUara WEB AUDIO API
+     *************************************************************************/
+    class SoundManager {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+        this.skateTimer = 0;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) {
+            this.ctx = new AudioCtx();
+          }
+        }
+        if (this.ctx && this.ctx.state === "suspended") {
+          this.ctx.resume();
+        }
+      }
+
+      toggleMute() {
+        this.muted = !this.muted;
+        return this.muted;
+      }
+
+      // Bunyi "ting" ceria saat jawaban benar
+      playCorrect() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        const notes = [523.25, 659.25, 783.99, 1046.5]; // C5, E5, G5, C6
+        notes.forEach((freq, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(freq, now + idx * 0.07);
+
+          gain.gain.setValueAtTime(0.001, now + idx * 0.07);
+          gain.gain.exponentialRampToValueAtTime(0.22, now + idx * 0.07 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.07 + 0.35);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now + idx * 0.07);
+          osc.stop(now + idx * 0.07 + 0.36);
+        });
+      }
+
+      // Bunyi lembut "boing" saat keliru
+      playBoing() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(190, now);
+        osc.frequency.exponentialRampToValueAtTime(340, now + 0.14);
+        osc.frequency.exponentialRampToValueAtTime(170, now + 0.32);
+        osc.frequency.exponentialRampToValueAtTime(250, now + 0.44);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.24, now + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.46);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.48);
+      }
+
+      // Bunyi roda sepatu roda meluncur pelan
+      playSkateStep(dt) {
+        if (this.muted) return;
+        this.skateTimer += dt;
+        if (this.skateTimer < 0.28) return;
+        this.skateTimer = 0;
+
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(130, now);
+        osc.frequency.exponentialRampToValueAtTime(85, now + 0.07);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.045, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.08);
+      }
+
+      // Bunyi geser jalur kiri/kanan yang lembut
+      playSlide() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(320, now);
+        osc.frequency.exponentialRampToValueAtTime(460, now + 0.08);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.11, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.1);
+      }
+
+      // Bunyi masuk zona baru
+      playZoneChime() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        const notes = [440, 554.37, 659.25];
+        notes.forEach((f, i) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(f, now + i * 0.11);
+          gain.gain.setValueAtTime(0.001, now + i * 0.11);
+          gain.gain.linearRampToValueAtTime(0.15, now + i * 0.11 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.11 + 0.4);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now + i * 0.11);
+          osc.stop(now + i * 0.11 + 0.42);
+        });
+      }
+
+      // Musik kemenangan pendek di layar akhir
+      playVictoryFanfare() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        const melody = [
+          { f: 523.25, t: 0.0, d: 0.16 },
+          { f: 659.25, t: 0.18, d: 0.16 },
+          { f: 783.99, t: 0.36, d: 0.16 },
+          { f: 1046.5, t: 0.54, d: 0.32 },
+          { f: 783.99, t: 0.90, d: 0.16 },
+          { f: 1046.5, t: 1.08, d: 0.55 }
+        ];
+
+        melody.forEach((n) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(n.f, now + n.t);
+          gain.gain.setValueAtTime(0.001, now + n.t);
+          gain.gain.linearRampToValueAtTime(0.22, now + n.t + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + n.t + n.d);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now + n.t);
+          osc.stop(now + n.t + n.d + 0.02);
+        });
+      }
+    }
+
+    const sound = new SoundManager();
+
+    /*************************************************************************
+     * KONSTANTA DUNIA 3D & STATE PERMAINAN
+     *************************************************************************/
+    const GATE_SPACING = 28;
+    const STOP_DISTANCE_BEFORE_GATE = 8.2;
+    const LANE_X = [-4.65, -1.55, 1.55, 4.65];
+    const OPT_KEYS = ["A", "B", "C", "D"];
+    const GATE_COLORS = {
+      A: { main: 0xff5252, hex: "#ff5252", dark: "#b71c1c" },
+      B: { main: 0x29b6f6, hex: "#29b6f6", dark: "#01579b" },
+      C: { main: 0xffca28, hex: "#ffca28", dark: "#f57f17" },
+      D: { main: 0x66bb6a, hex: "#66bb6a", dark: "#1b5e20" }
+    };
+
+    let scene, camera, renderer, raycaster, pointer;
+    let cikoGroup, cikoBodyPivot, cikoHeadGroup, cikoTailPivot;
+    let cikoLegs = [];
+    let cikoWheels = [];
+    let startPedestal;
+
+    // Objek lingkungan dinamis
+    let envChunks = [];
+    let gateRows = [];
+    let jumpingRiverFish = [];
+    let caveCrystals = [];
+    let palaceFishGroup = [];
+    let flying3DFish = [];
+
+    // State permainan
+    // 'START' | 'ZONE_INTRO' | 'SKATING' | 'WAITING_INPUT' | 'CHARGING_GATE' | 'RETREATING_FROM_GATE' | 'PASSING_GATE' | 'TO_PALACE' | 'END'
+    let gameState = "START";
+    let currentQuestionIndex = 0;
+    let currentZoneId = 1;
+    let fishCount = 0;
+    let wrongAttemptsOnCurrent = 0;
+    let inputLocked = false;
+    let selectedLaneIndex = null; // null = posisi tengah (antara B dan C), 0..3 = jalur A..D
+
+    // Data Pemain & Pencatatan Hasil Bermain (Hanya di memori, tidak disimpan)
+    let playerName = "";
+    let gameStartTimeMs = 0;
+    let gameDurationSeconds = 0;
+    let questionLogs = [];
+    let currentWrongPicks = [];
+
+    // Animasi Ciko
+    let cikoAnimState = "IDLE"; // 'IDLE' | 'SKATE' | 'HAPPY' | 'CONFUSED'
+    let cikoStateTimer = 0;
+    let cikoTargetX = 0;
+    let cikoBaseZ = 0;
+
+    // Warna langit saat ini untuk interpolasi halus
+    const currentSkyColor = new THREE.Color(ZONES[0].skyColor);
+    const currentFogColor = new THREE.Color(ZONES[0].fogColor);
+    const targetSkyColor = new THREE.Color(ZONES[0].skyColor);
+    const targetFogColor = new THREE.Color(ZONES[0].fogColor);
+
+    // Geometri & Material bersama agar ringan di HP
+    const sharedBoxGeo = new THREE.BoxBufferGeometry(1, 1, 1);
+
+    function createMat(color, emissive = 0x000000) {
+      return new THREE.MeshLambertMaterial({ color, emissive });
+    }
+
+    /*************************************************************************
+     * PEMBUATAN MODEL VOXEL CIKO (KUCING CHIBI ORANYE 4 KAKI BERSEPATU RODA)
+     *************************************************************************/
+    function buildCiko() {
+      const root = new THREE.Group();
+      // Perkecil ukuran Ciko sekitar 40% (skala 0.6)
+      root.scale.set(0.6, 0.6, 0.6);
+
+      const orangeMat = createMat(0xff8c24);
+      const darkOrangeMat = createMat(0xd95f02);
+      const whiteMat = createMat(0xffffff);
+      const pinkMat = createMat(0xff85a1);
+      const darkEyeMat = createMat(0x141b29);
+      const redSkateMat = createMat(0xe53935);
+      const wheelMat = createMat(0xffd600);
+
+      function addVoxel(parent, w, h, d, x, y, z, mat) {
+        const mesh = new THREE.Mesh(sharedBoxGeo, mat);
+        mesh.scale.set(w, h, d);
+        mesh.position.set(x, y, z);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        parent.add(mesh);
+        return mesh;
+      }
+
+      cikoBodyPivot = new THREE.Group();
+      root.add(cikoBodyPivot);
+
+      // 1. BADAN KECIL CHIBI & PERUT PUTIH
+      addVoxel(cikoBodyPivot, 1.24, 0.92, 1.52, 0, 1.08, 0, orangeMat);
+      // Perut putih di bagian bawah & dada depan (-Z)
+      addVoxel(cikoBodyPivot, 0.92, 0.34, 1.42, 0, 0.76, -0.02, whiteMat);
+      addVoxel(cikoBodyPivot, 0.78, 0.58, 0.12, 0, 1.02, -0.74, whiteMat);
+      // Belang oranye tua di punggung (terlihat jelas dari kamera belakang +Z)
+      addVoxel(cikoBodyPivot, 1.28, 0.16, 0.22, 0, 1.48, -0.32, darkOrangeMat);
+      addVoxel(cikoBodyPivot, 1.28, 0.16, 0.22, 0, 1.48, 0.06, darkOrangeMat);
+      addVoxel(cikoBodyPivot, 1.28, 0.16, 0.22, 0, 1.48, 0.44, darkOrangeMat);
+      addVoxel(cikoBodyPivot, 0.26, 0.45, 0.12, 0, 1.25, 0.74, darkOrangeMat);
+
+      // Leher pemisah agar kepala besar tampak jelas terpisah dari badan
+      addVoxel(cikoBodyPivot, 0.72, 0.24, 0.72, 0, 1.60, -0.18, orangeMat);
+
+      // 2. KEPALA BESAR GAYA CHIBI (Perbandingan ~1:1 dengan badan)
+      cikoHeadGroup = new THREE.Group();
+      cikoHeadGroup.position.set(0, 1.68, -0.20);
+      cikoBodyPivot.add(cikoHeadGroup);
+
+      // Kotak kepala utama
+      addVoxel(cikoHeadGroup, 1.68, 1.36, 1.44, 0, 0.72, 0, orangeMat);
+      // Pipi gembil kiri & kanan
+      addVoxel(cikoHeadGroup, 1.80, 0.62, 1.12, 0, 0.48, -0.06, orangeMat);
+
+      // Belang oranye tua di dahi (atas & depan) serta belakang kepala (+Z)
+      addVoxel(cikoHeadGroup, 0.24, 0.42, 1.48, 0, 1.22, 0, darkOrangeMat);
+      addVoxel(cikoHeadGroup, 0.72, 0.13, 0.12, 0, 1.16, -0.70, darkOrangeMat);
+      addVoxel(cikoHeadGroup, 0.52, 0.12, 0.12, 0, 0.98, -0.70, darkOrangeMat);
+      // Belang bagian belakang kepala (yang menghadap kamera saat meluncur)
+      addVoxel(cikoHeadGroup, 0.96, 0.15, 0.12, 0, 1.02, 0.70, darkOrangeMat);
+      addVoxel(cikoHeadGroup, 0.76, 0.15, 0.12, 0, 0.74, 0.70, darkOrangeMat);
+
+      // TELINGA SEGITIGA RUNCING ORANYE DI ATAS KEPALA (Bagian dalam pink di sisi depan -Z)
+      [-0.54, 0.54].forEach((earX) => {
+        addVoxel(cikoHeadGroup, 0.56, 0.24, 0.38, earX, 1.50, 0, orangeMat);
+        addVoxel(cikoHeadGroup, 0.42, 0.24, 0.34, earX, 1.72, 0, orangeMat);
+        addVoxel(cikoHeadGroup, 0.28, 0.22, 0.28, earX, 1.92, 0, orangeMat);
+        addVoxel(cikoHeadGroup, 0.15, 0.20, 0.20, earX, 2.10, 0, darkOrangeMat);
+        // Bagian dalam telinga warna pink (menghadap depan -Z)
+        addVoxel(cikoHeadGroup, 0.30, 0.26, 0.10, earX, 1.58, -0.16, pinkMat);
+        addVoxel(cikoHeadGroup, 0.18, 0.20, 0.10, earX, 1.78, -0.14, pinkMat);
+      });
+
+      // WAJAH KUCING IMUT (Hanya di sisi depan kepala -Z)
+      // Mata hitam bulat besar
+      addVoxel(cikoHeadGroup, 0.36, 0.40, 0.10, -0.45, 0.72, -0.70, darkEyeMat);
+      addVoxel(cikoHeadGroup, 0.36, 0.40, 0.10, 0.45, 0.72, -0.70, darkEyeMat);
+      // Titik putih berkilau di mata (utama + kecil)
+      addVoxel(cikoHeadGroup, 0.13, 0.13, 0.12, -0.39, 0.81, -0.72, whiteMat);
+      addVoxel(cikoHeadGroup, 0.07, 0.07, 0.12, -0.50, 0.64, -0.72, whiteMat);
+      addVoxel(cikoHeadGroup, 0.13, 0.13, 0.12, 0.51, 0.81, -0.72, whiteMat);
+      addVoxel(cikoHeadGroup, 0.07, 0.07, 0.12, 0.40, 0.64, -0.72, whiteMat);
+
+      // Moncong putih KECIL & hidung pink kecil
+      addVoxel(cikoHeadGroup, 0.46, 0.28, 0.14, 0, 0.38, -0.71, whiteMat);
+      addVoxel(cikoHeadGroup, 0.18, 0.13, 0.16, 0, 0.47, -0.75, pinkMat);
+
+      // Kumis 3 garis tipis di tiap sisi pipi
+      [-1, 1].forEach((side) => {
+        const wx = side * 0.72;
+        const w1 = addVoxel(cikoHeadGroup, 0.36, 0.045, 0.08, wx, 0.52, -0.70, darkEyeMat);
+        w1.rotation.z = side * 0.12;
+        const w2 = addVoxel(cikoHeadGroup, 0.38, 0.045, 0.08, wx, 0.41, -0.70, darkEyeMat);
+        w2.rotation.z = 0;
+        const w3 = addVoxel(cikoHeadGroup, 0.36, 0.045, 0.08, wx, 0.30, -0.70, darkEyeMat);
+        w3.rotation.z = side * -0.12;
+      });
+
+      // 3. EKOR PANJANG MELENGKUNG KE ATAS DI BELAKANG BADAN (Ujung putih)
+      cikoTailPivot = new THREE.Group();
+      cikoTailPivot.position.set(0, 1.18, 0.74);
+      cikoBodyPivot.add(cikoTailPivot);
+
+      addVoxel(cikoTailPivot, 0.26, 0.26, 0.42, 0, 0.06, 0.18, orangeMat);
+      addVoxel(cikoTailPivot, 0.25, 0.46, 0.25, 0, 0.34, 0.38, darkOrangeMat);
+      addVoxel(cikoTailPivot, 0.24, 0.52, 0.24, 0, 0.76, 0.48, orangeMat);
+      addVoxel(cikoTailPivot, 0.24, 0.38, 0.26, 0, 1.15, 0.42, whiteMat);
+      addVoxel(cikoTailPivot, 0.22, 0.24, 0.24, 0, 1.38, 0.32, whiteMat);
+
+      // 4. EMPAT KAKI PENDEK DENGAN SEPATU RODA MERAH & RODA KUNING
+      cikoLegs = [];
+      cikoWheels = [];
+
+      function createSkateLeg(xPos, zPos) {
+        const legGroup = new THREE.Group();
+        legGroup.position.set(xPos, 0.68, zPos);
+        legGroup.userData = { baseX: xPos, baseY: 0.68, baseZ: zPos };
+
+        // Kaki pendek oranye + kaus kaki putih
+        addVoxel(legGroup, 0.34, 0.24, 0.34, 0, -0.04, 0, orangeMat);
+        addVoxel(legGroup, 0.36, 0.14, 0.36, 0, -0.20, 0, whiteMat);
+        // Sepatu roda merah
+        addVoxel(legGroup, 0.42, 0.30, 0.62, 0, -0.38, -0.02, redSkateMat);
+        addVoxel(legGroup, 0.44, 0.12, 0.22, 0, -0.25, -0.14, whiteMat);
+
+        // 4 roda kuning di tiap sepatu roda
+        const wheelOffsets = [
+          [-0.22, -0.54, -0.20],
+          [0.22, -0.54, -0.20],
+          [-0.22, -0.54, 0.16],
+          [0.22, -0.54, 0.16]
+        ];
+        wheelOffsets.forEach(([wx, wy, wz]) => {
+          const wPivot = new THREE.Group();
+          wPivot.position.set(wx, wy, wz);
+          addVoxel(wPivot, 0.11, 0.22, 0.22, 0, 0, 0, wheelMat);
+          legGroup.add(wPivot);
+          cikoWheels.push(wPivot);
+        });
+
+        root.add(legGroup);
+        cikoLegs.push(legGroup);
+        return legGroup;
+      }
+
+      // 2 kaki depan & 2 kaki belakang
+      createSkateLeg(-0.44, -0.46);
+      createSkateLeg(0.44, -0.46);
+      createSkateLeg(-0.44, 0.46);
+      createSkateLeg(0.44, 0.46);
+
+      return root;
+    }
+
+    /*************************************************************************
+     * PEMBUATAN TEKSTUR GERBANG A, B, C, D DARI KODE (CANVAS 2D)
+     *************************************************************************/
+    function createGateSignTexture(letter, numberText, colorHex, darkHex, isGrey = false) {
+      const canvas = document.createElement("canvas");
+      canvas.width = 256;
+      canvas.height = 256;
+      const ctx = canvas.getContext("2d");
+
+      const bgMain = isGrey ? "#9e9e9e" : colorHex;
+      const bgDark = isGrey ? "#616161" : darkHex;
+
+      // Latar panel
+      ctx.fillStyle = bgMain;
+      ctx.fillRect(0, 0, 256, 256);
+
+      // Bingkai dalam putih
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 14;
+      ctx.strokeRect(14, 14, 228, 228);
+
+      // Lencana huruf A/B/C/D di bagian atas
+      ctx.fillStyle = bgDark;
+      ctx.beginPath();
+      ctx.arc(128, 66, 36, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "800 44px 'Baloo 2', sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(letter, 128, 68);
+
+      // Angka jawaban besar di tengah-bawah
+      ctx.fillStyle = (letter === "C" && !isGrey) ? "#183153" : "#ffffff";
+      muatHuruf(ctx, String(numberText), 96, 212, "800 #px 'Baloo 2', sans-serif");
+      ctx.fillText(numberText, 128, 174);
+
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.needsUpdate = true;
+      return texture;
+    }
+
+    /*************************************************************************
+     * PEMBUATAN DUNIA VOXEL 4 ZONA & ISTANA IKAN
+     *************************************************************************/
+    function buildVoxelWorld() {
+      // Bersihkan jika ada objek lama
+      envChunks.forEach(c => scene.remove(c.group));
+      gateRows.forEach(r => scene.remove(r.group));
+      envChunks = [];
+      gateRows = [];
+      jumpingRiverFish = [];
+      caveCrystals = [];
+      palaceFishGroup = [];
+
+      // Panggung kecil untuk layar pembuka di z = 8
+      if (startPedestal) scene.remove(startPedestal);
+      startPedestal = new THREE.Group();
+      startPedestal.position.set(0, 0, 8);
+      const pedBase = new THREE.Mesh(sharedBoxGeo, createMat(0xffd43b));
+      pedBase.scale.set(4.6, 0.5, 4.6);
+      pedBase.position.y = -0.25;
+      pedBase.receiveShadow = true;
+      startPedestal.add(pedBase);
+
+      const pedTop = new THREE.Mesh(sharedBoxGeo, createMat(0xffffff));
+      pedTop.scale.set(3.8, 0.25, 3.8);
+      pedTop.position.y = 0.05;
+      pedTop.receiveShadow = true;
+      startPedestal.add(pedTop);
+      scene.add(startPedestal);
+
+      // Buat potongan jalan (chunk) dari z = 14 sampai z = -610
+      // Zona 1: Soal 1..6   (z: +14 s/d -175)
+      // Zona 2: Soal 7..12  (z: -175 s/d -343)
+      // Zona 3: Soal 13..18 (z: -343 s/d -511)
+      // Zona 4: Soal 19..20 + Istana Ikan (z: -511 s/d -620)
+      const chunkLen = 14;
+      for (let z = 14; z >= -616; z -= chunkLen) {
+        let zoneType = 1;
+        if (z < -511) zoneType = 4;
+        else if (z < -343) zoneType = 3;
+        else if (z < -175) zoneType = 2;
+
+        const chunkGroup = createEnvironmentChunk(z, chunkLen, zoneType);
+        scene.add(chunkGroup);
+        envChunks.push({ z, group: chunkGroup });
+      }
+
+      // Buat 20 baris gerbang
+      QUESTIONS.forEach((qData, qIdx) => {
+        const zPos = -(qIdx + 1) * GATE_SPACING;
+        const rowObj = createGateRow(qIdx, zPos, qData);
+        scene.add(rowObj.group);
+        gateRows.push(rowObj);
+      });
+
+      // Buat Istana Ikan megah di ujung Zona 4 (z = -592)
+      const palaceGroup = buildFishPalace(-592);
+      scene.add(palaceGroup);
+      envChunks.push({ z: -592, group: palaceGroup });
+    }
+
+    function createEnvironmentChunk(zCenter, length, zoneType) {
+      const group = new THREE.Group();
+      group.position.set(0, 0, zCenter);
+
+      function addBox(w, h, d, x, y, z, mat) {
+        const m = new THREE.Mesh(sharedBoxGeo, mat);
+        m.scale.set(w, h, d);
+        m.position.set(x, y, z);
+        m.receiveShadow = true;
+        group.add(m);
+        return m;
+      }
+
+      if (zoneType === 1) {
+        // ZONA 1: TAMAN TAMBAH-TAMBAH (Rumput hijau, jalan cerah, bunga & pohon kotak)
+        addBox(13.2, 0.6, length, 0, -0.3, 0, createMat(0xf3d5b5)); // Jalan taman krem hangat
+        addBox(0.5, 0.72, length, -6.6, -0.24, 0, createMat(0xffffff)); // Pembatas kiri
+        addBox(0.5, 0.72, length, 6.6, -0.24, 0, createMat(0xffffff));  // Pembatas kanan
+
+        // Hamparan rumput kiri & kanan
+        addBox(26, 0.6, length, -19.5, -0.32, 0, createMat(0x51cf66));
+        addBox(26, 0.6, length, 19.5, -0.32, 0, createMat(0x51cf66));
+
+        // Pohon kotak & bunga warna-warni
+        const flowerColors = [0xff6b6b, 0xffd43b, 0xcc5de8, 0x4dabf7];
+        [-1, 1].forEach((side) => {
+          const treeX = side * (9.5 + (Math.abs(zCenter * 7) % 5));
+          // Batang pohon
+          addBox(1.1, 2.4, 1.1, treeX, 1.2, 0, createMat(0x8d5524));
+          // Daun pohon kotak bertingkat
+          addBox(3.4, 2.4, 3.4, treeX, 3.2, 0, createMat(0x2b8a3e));
+          addBox(2.4, 1.6, 2.4, treeX, 4.8, 0, createMat(0x40c057));
+
+          // Bunga-bunga voxel kecil
+          for (let f = -1; f <= 1; f += 2) {
+            const fx = side * (8.0 + (f + 1) * 1.3);
+            const fz = f * 3.5;
+            const fCol = flowerColors[Math.abs(zCenter + f) % flowerColors.length];
+            addBox(0.3, 0.45, 0.3, fx, 0.22, fz, createMat(0x2f9e44));
+            addBox(0.75, 0.35, 0.75, fx, 0.5, fz, createMat(fCol));
+          }
+        });
+      } else if (zoneType === 2) {
+        // ZONA 2: JEMBATAN KURANG-KURANG (Jembatan kayu di atas sungai biru + ikan melompat)
+        addBox(13.2, 0.55, length, 0, -0.28, 0, createMat(0xc68642)); // Papan jembatan kayu
+        // Garis bilah papan kayu
+        for (let pz = -length / 2 + 1.5; pz < length / 2; pz += 3.5) {
+          addBox(13.25, 0.58, 0.25, 0, -0.27, pz, createMat(0x8d5524));
+        }
+
+        // Pagar jembatan kayu kiri & kanan
+        addBox(0.55, 1.1, length, -6.5, 0.5, 0, createMat(0x8d5524));
+        addBox(0.55, 1.1, length, 6.5, 0.5, 0, createMat(0x8d5524));
+        addBox(0.8, 1.8, 0.8, -6.5, 0.8, 0, createMat(0x6f4e37));
+        addBox(0.8, 1.8, 0.8, 6.5, 0.8, 0, createMat(0x6f4e37));
+
+        // Sungai biru luas di bawah jembatan
+        addBox(64, 0.5, length, 0, -2.1, 0, createMat(0x1c7ed6));
+
+        // Ikan kecil voxel yang melompat dari air
+        [-1, 1].forEach((side) => {
+          const fishGrp = buildSmallVoxelFish(0xff922b);
+          const baseX = side * 10.5;
+          fishGrp.position.set(baseX, -1.8, (side * 2));
+          group.add(fishGrp);
+          jumpingRiverFish.push({
+            mesh: fishGrp,
+            baseX,
+            phase: Math.abs(zCenter * 0.15) + (side > 0 ? 1.8 : 0)
+          });
+        });
+      } else if (zoneType === 3) {
+        // ZONA 3: GUA ANGKA HILANG (Gua ungu dengan kristal menyala lembut)
+        addBox(13.4, 0.6, length, 0, -0.3, 0, createMat(0x49316d)); // Lantai batu ungu
+        addBox(24, 0.6, length, -18.5, -0.35, 0, createMat(0x311b52));
+        addBox(24, 0.6, length, 18.5, -0.35, 0, createMat(0x311b52));
+
+        // Dinding tebing gua & lengkungan batu
+        addBox(3.5, 9.5, length, -9.2, 4.2, 0, createMat(0x3b225e));
+        addBox(3.5, 9.5, length, 9.2, 4.2, 0, createMat(0x3b225e));
+
+        // Kristal menyala lembut di sisi kiri & kanan
+        const crystalColors = [
+          { c: 0x66d9e8, e: 0x22b8cf },
+          { c: 0xf783ac, e: 0xe64980 },
+          { c: 0xffe066, e: 0xfab005 }
+        ];
+        [-1, 1].forEach((side, idx) => {
+          const col = crystalColors[Math.abs(Math.floor(zCenter) + idx) % crystalColors.length];
+          const crystalMat = createMat(col.c, col.e);
+          const cGroup = new THREE.Group();
+          cGroup.position.set(side * 7.2, 0.2, 0);
+
+          const c1 = new THREE.Mesh(sharedBoxGeo, crystalMat);
+          c1.scale.set(0.85, 2.7, 0.85);
+          c1.position.set(0, 1.3, 0);
+          c1.rotation.z = side * -0.22;
+          cGroup.add(c1);
+
+          const c2 = new THREE.Mesh(sharedBoxGeo, crystalMat);
+          c2.scale.set(0.6, 1.8, 0.6);
+          c2.position.set(side * -0.45, 0.8, 0.5);
+          c2.rotation.z = side * -0.4;
+          cGroup.add(c2);
+
+          group.add(cGroup);
+          caveCrystals.push({ mesh: cGroup, phase: zCenter * 0.2 + idx });
+        });
+      } else if (zoneType === 4) {
+        // ZONA 4: GERBANG ISTANA IKAN (Jalan biru megah menuju istana dengan bendera & patung ikan)
+        addBox(13.6, 0.6, length, 0, -0.3, 0, createMat(0xd0ebff)); // Lantai marmer biru muda
+        addBox(9.0, 0.64, length, 0, -0.28, 0, createMat(0x339af0)); // Karpet biru kerajaan
+        addBox(26, 0.5, length, -19.5, -0.4, 0, createMat(0x4dabf7));
+        addBox(26, 0.5, length, 19.5, -0.4, 0, createMat(0x4dabf7));
+
+        // Tiang bendera & patung ikan emas di sisi jalan
+        [-1, 1].forEach((side) => {
+          const px = side * 7.4;
+          addBox(0.9, 4.6, 0.9, px, 2.3, 0, createMat(0xffffff));
+          addBox(1.3, 0.5, 1.3, px, 4.7, 0, createMat(0xffd43b));
+          // Bendera warna-warni
+          addBox(1.8, 1.1, 0.2, px + side * 1.1, 4.0, 0, createMat(0xff6b6b));
+          // Hiasan ikan kecil di atas tiang
+          const fishStatue = buildSmallVoxelFish(0xffd43b);
+          fishStatue.position.set(px, 5.4, 0);
+          group.add(fishStatue);
+        });
+      }
+
+      return group;
+    }
+
+    function buildSmallVoxelFish(bodyHex) {
+      const fg = new THREE.Group();
+      const bMat = createMat(bodyHex);
+      const wMat = createMat(0xffffff);
+      const eMat = createMat(0x183153);
+
+      const body = new THREE.Mesh(sharedBoxGeo, bMat);
+      body.scale.set(0.95, 0.65, 0.4);
+      fg.add(body);
+
+      const tail = new THREE.Mesh(sharedBoxGeo, bMat);
+      tail.scale.set(0.45, 0.55, 0.3);
+      tail.position.set(-0.65, 0, 0);
+      fg.add(tail);
+
+      const eye = new THREE.Mesh(sharedBoxGeo, eMat);
+      eye.scale.set(0.16, 0.16, 0.46);
+      eye.position.set(0.25, 0.1, 0);
+      fg.add(eye);
+
+      const stripe = new THREE.Mesh(sharedBoxGeo, wMat);
+      stripe.scale.set(0.16, 0.67, 0.42);
+      stripe.position.set(-0.08, 0, 0);
+      fg.add(stripe);
+
+      return fg;
+    }
+
+    // Istana Ikan Megah di Ujung Jalan
+    function buildFishPalace(zPos) {
+      const palace = new THREE.Group();
+      palace.position.set(0, 0, zPos);
+
+      function addPBox(w, h, d, x, y, z, mat) {
+        const m = new THREE.Mesh(sharedBoxGeo, mat);
+        m.scale.set(w, h, d);
+        m.position.set(x, y, z);
+        m.castShadow = true;
+        m.receiveShadow = true;
+        palace.add(m);
+        return m;
+      }
+
+      const wallBlue = createMat(0x339af0);
+      const wallLight = createMat(0xe7f5ff);
+      const roofGold = createMat(0xffd43b);
+      const coralPink = createMat(0xff6b6b);
+
+      // Pelataran pesta istana
+      addPBox(24, 0.7, 20, 0, -0.3, 4, wallLight);
+      addPBox(10, 0.74, 20, 0, -0.28, 4, createMat(0xff8787)); // Karpet pesta merah muda
+
+      // Dinding utama istana
+      addPBox(18, 9, 6, 0, 4.5, -4, wallBlue);
+      // Gerbang lengkung masuk istana
+      addPBox(5.6, 5.5, 6.4, 0, 2.75, -3.8, createMat(0x183153));
+      addPBox(6.8, 1.0, 6.6, 0, 5.7, -3.8, roofGold);
+
+      // Menara kiri & kanan
+      [-7.5, 7.5].forEach((tx) => {
+        addPBox(4.2, 12.5, 4.2, tx, 6.25, -3.5, wallLight);
+        addPBox(5.0, 2.2, 5.0, tx, 13.2, -3.5, roofGold);
+        addPBox(3.2, 2.2, 3.2, tx, 15.2, -3.5, coralPink);
+        // Bendera puncak menara
+        addPBox(0.25, 2.5, 0.25, tx, 17.2, -3.5, wallLight);
+        addPBox(1.8, 1.0, 0.2, tx + 0.9, 17.8, -3.5, roofGold);
+      });
+
+      // Kubah tengah & Patung Ikan Raksasa di Puncak Istana
+      addPBox(8, 3.5, 5, 0, 10.5, -4, wallLight);
+      addPBox(6, 2.2, 4, 0, 13.2, -4, roofGold);
+
+      const giantFish = buildSmallVoxelFish(0xff922b);
+      giantFish.scale.set(4.2, 4.2, 4.2);
+      giantFish.position.set(0, 16.4, -3.5);
+      palace.add(giantFish);
+
+      // Ikan-ikan penari pesta di halaman istana
+      const partyPositions = [
+        [-4.8, 1.2, 3.5],
+        [4.8, 1.2, 3.5],
+        [-3.5, 1.2, 7.0],
+        [3.5, 1.2, 7.0],
+        [-6.2, 1.2, 6.0],
+        [6.2, 1.2, 6.0]
+      ];
+      partyPositions.forEach(([px, py, pz], idx) => {
+        const pf = buildSmallVoxelFish(idx % 2 === 0 ? 0xff922b : 0xff6b6b);
+        pf.scale.set(1.5, 1.5, 1.5);
+        pf.position.set(px, py, pz);
+        palace.add(pf);
+        palaceFishGroup.push({ mesh: pf, baseY: py, phase: idx * 1.1 });
+      });
+
+      return palace;
+    }
+
+    /*************************************************************************
+     * PEMBUATAN 4 GERBANG BERJAJAR (A, B, C, D)
+     *************************************************************************/
+    function createGateRow(questionIndex, zPos, qData) {
+      const rowGroup = new THREE.Group();
+      // Sembunyikan di bawah tanah sampai gilirannya aktif
+      rowGroup.position.set(0, -4.8, zPos);
+      rowGroup.visible = false;
+
+      const gates = {};
+
+      OPT_KEYS.forEach((key, idx) => {
+        const xPos = LANE_X[idx];
+        const colInfo = GATE_COLORS[key];
+        const valText = qData.options[key];
+
+        const gateGroup = new THREE.Group();
+        gateGroup.position.set(xPos, 0, 0);
+
+        const frameMat = createMat(colInfo.main);
+        const signTex = createGateSignTexture(key, valText, colInfo.hex, colInfo.dark, false);
+        const signMat = new THREE.MeshBasicMaterial({ map: signTex });
+
+        // Tiang kiri & kanan gerbang
+        const leftPost = new THREE.Mesh(sharedBoxGeo, frameMat);
+        leftPost.scale.set(0.32, 3.6, 0.45);
+        leftPost.position.set(-1.15, 1.8, 0);
+        gateGroup.add(leftPost);
+
+        const rightPost = new THREE.Mesh(sharedBoxGeo, frameMat);
+        rightPost.scale.set(0.32, 3.6, 0.45);
+        rightPost.position.set(1.15, 1.8, 0);
+        gateGroup.add(rightPost);
+
+        // Ambang atas gerbang
+        const topBeam = new THREE.Mesh(sharedBoxGeo, frameMat);
+        topBeam.scale.set(2.7, 0.45, 0.55);
+        topBeam.position.set(0, 3.75, 0);
+        gateGroup.add(topBeam);
+
+        // Panel pintu berlabel huruf & angka jawaban
+        const doorPanel = new THREE.Mesh(sharedBoxGeo, signMat);
+        doorPanel.scale.set(2.1, 2.75, 0.28);
+        doorPanel.position.set(0, 1.95, 0);
+        // Simpan metadata untuk raycasting tap langsung di layar 3D
+        doorPanel.userData = { questionIndex, optKey: key };
+        leftPost.userData = { questionIndex, optKey: key };
+        rightPost.userData = { questionIndex, optKey: key };
+        topBeam.userData = { questionIndex, optKey: key };
+
+        gateGroup.add(doorPanel);
+        rowGroup.add(gateGroup);
+
+        gates[key] = {
+          key,
+          valText,
+          group: gateGroup,
+          frameMat,
+          frameMeshes: [leftPost, rightPost, topBeam],
+          doorPanel,
+          disabled: false,
+          shattered: false,
+          boingTime: 0
+        };
+      });
+
+      return {
+        questionIndex,
+        zPos,
+        group: rowGroup,
+        gates,
+        revealed: false,
+        riseProgress: 0
+      };
+    }
+
+    /*************************************************************************
+     * INISIALISASI THREE.JS & KAMERA RESPONSIF (HP TEGAK & MIRING)
+     *************************************************************************/
+    function initThree() {
+      const container = document.getElementById("canvas-container");
+
+      scene = new THREE.Scene();
+      scene.background = currentSkyColor;
+      scene.fog = new THREE.Fog(currentFogColor, 42, 105);
+
+      camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.5, 130);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); // Maksimal 2 sesuai instruksi
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.BasicShadowMap; // Bayangan sederhana & ringan
+      container.appendChild(renderer.domElement);
+
+      // Pencahayaan cerah dan ramah anak
+      const ambientLight = new THREE.AmbientLight(0xffffff, 0.78);
+      scene.add(ambientLight);
+
+      const dirLight = new THREE.DirectionalLight(0xfff8e7, 0.65);
+      dirLight.position.set(12, 26, 18);
+      dirLight.castShadow = true;
+      dirLight.shadow.mapSize.width = 512;
+      dirLight.shadow.mapSize.height = 512;
+      scene.add(dirLight);
+
+      raycaster = new THREE.Raycaster();
+      pointer = new THREE.Vector2();
+
+      // Bangun Ciko & Dunia Voxel
+      cikoGroup = buildCiko();
+      cikoGroup.position.set(0, 0.2, 8);
+      scene.add(cikoGroup);
+
+      buildVoxelWorld();
+
+      window.addEventListener("resize", onWindowResize);
+    }
+
+    function onWindowResize() {
+      if (!camera || !renderer) return;
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    }
+
+    // Kamera mengikuti Ciko dengan halus, dan otomatis menjauh pada layar HP tegak
+    // agar keempat gerbang A, B, C, D tetap terlihat utuh
+    function updateCamera(dt) {
+      const aspect = window.innerWidth / Math.max(window.innerHeight, 1);
+
+      if (gameState === "START") {
+        // Di layar pembuka: fokus ke panggung tempat Ciko berputar pelan
+        const targetPos = new THREE.Vector3(0, 3.6, 15.2);
+        camera.position.lerp(targetPos, Math.min(1, dt * 5));
+        camera.lookAt(0, 1.9, 8);
+        return;
+      }
+
+      if (gameState === "END") {
+        // Di layar akhir: tampilan pesta Istana Ikan
+        const palaceZ = -592;
+        const distBack = aspect < 0.85 ? 21 : 16;
+        const targetPos = new THREE.Vector3(0, 6.2, palaceZ + distBack);
+        camera.position.lerp(targetPos, Math.min(1, dt * 3.5));
+        camera.lookAt(0, 3.4, palaceZ);
+        return;
+      }
+
+      // Posisi kamera dinaikkan sedikit supaya Ciko berada di sepertiga bawah layar
+      // dan KEEMPAT gerbang beserta angkanya terlihat utuh (baik di laptop maupun HP tegak)
+      let camDistBack = 8.8;
+      let camHeight = 7.5;
+      let lookAhead = 4.6;
+      let lookAtY = 2.45;
+      let camFollowX = 0.22;
+
+      if (aspect < 0.95) {
+        const portraitFactor = Math.max(0.46, aspect);
+        camDistBack = 10.4 / portraitFactor;
+        camHeight = camDistBack * 0.85;
+        lookAhead = 4.5;
+        lookAtY = 2.3;
+        camFollowX = 0.05; // Jaga kamera tetap di tengah pada HP tegak agar gerbang A-D tidak terpotong
+      }
+
+      const referenceZ = (gameState === "CHARGING_GATE" || gameState === "RETREATING_FROM_GATE")
+        ? cikoBaseZ
+        : cikoGroup.position.z;
+
+      const desiredCamX = cikoGroup.position.x * camFollowX;
+      const desiredCamY = camHeight;
+      const desiredCamZ = referenceZ + camDistBack;
+
+      camera.position.x += (desiredCamX - camera.position.x) * Math.min(1, dt * 6);
+      camera.position.y += (desiredCamY - camera.position.y) * Math.min(1, dt * 6);
+      camera.position.z += (desiredCamZ - camera.position.z) * Math.min(1, dt * 8);
+
+      camera.lookAt(cikoGroup.position.x * (camFollowX * 0.5), lookAtY, referenceZ - lookAhead);
+    }
+
+    /*************************************************************************
+     * ALUR LOGIKA PERMAINAN & ATURAN JAWABAN
+     *************************************************************************/
+    const hudBar = document.getElementById("hud-bar");
+    const fishCountEl = document.getElementById("fish-count");
+    const fishCounterPill = document.getElementById("fish-counter-pill");
+    const hudZoneName = document.getElementById("hud-zone-name");
+    const hudQuestionProgress = document.getElementById("hud-question-progress");
+    const questionBoard = document.getElementById("question-board");
+    const questionTextEl = document.getElementById("question-text");
+    const hintBoxEl = document.getElementById("hint-box");
+    const feedbackBanner = document.getElementById("feedback-banner");
+    const answerBtnsContainer = document.getElementById("answer-buttons-container");
+    const btnLeft = document.getElementById("btn-left");
+    const btnMaju = document.getElementById("btn-maju");
+    const btnRight = document.getElementById("btn-right");
+    const startScreen = document.getElementById("start-screen");
+    const endScreen = document.getElementById("end-screen");
+    const zoneOverlay = document.getElementById("zone-transition-overlay");
+    const zoneOverlayBadge = document.getElementById("zone-overlay-badge");
+    const zoneOverlayTitle = document.getElementById("zone-overlay-title");
+    const zoneOverlayStory = document.getElementById("zone-overlay-story");
+    const playerNameInput = document.getElementById("player-name-input");
+    const nameInputCard = document.getElementById("name-input-card");
+    const nameErrorMsg = document.getElementById("name-error-msg");
+    const teacherReportModal = document.getElementById("teacher-report-modal");
+
+    function initQuestionLogs() {
+      questionLogs = QUESTIONS.map((q, idx) => ({
+        number: idx + 1,
+        zone: q.zone,
+        questionText: q.q,
+        correctAnswerText: q.options[q.correct],
+        firstTryCorrect: false,
+        wrongSelectedValues: [],
+        attempts: 0
+      }));
+    }
+
+    function handleStartButtonClick() {
+      const enteredName = (playerNameInput.value || "").trim().slice(0, 20);
+      if (!enteredName && !OFI.tanam) {
+        nameErrorMsg.classList.add("visible");
+        nameInputCard.classList.remove("shake");
+        void nameInputCard.offsetWidth;
+        nameInputCard.classList.add("shake");
+        playerNameInput.focus();
+        return;
+      }
+      nameErrorMsg.classList.remove("visible");
+      playerName = enteredName || OFI.nama || "Kamu";
+      startGame();
+    }
+
+    function startGame() {
+      isiBank();
+      OFI.mulai();
+      sound.init();
+      clearConfetti();
+      teacherReportModal.classList.remove("visible");
+
+      // Reset semua state dari awal (tanpa localStorage)
+      currentQuestionIndex = 0;
+      currentZoneId = 1;
+      fishCount = 0;
+      wrongAttemptsOnCurrent = 0;
+      currentWrongPicks = [];
+      inputLocked = false;
+      fishCountEl.textContent = "0";
+      gameStartTimeMs = Date.now();
+      initQuestionLogs();
+
+      // Reset posisi Ciko di garis awal jalan
+      if (startPedestal) startPedestal.visible = false;
+      cikoGroup.position.set(0, 0, 0);
+      cikoGroup.rotation.set(0, 0, 0);
+      cikoTargetX = 0;
+      cikoBaseZ = 0;
+      cikoAnimState = "IDLE";
+
+      // Reset semua gerbang jika habis "Main Lagi"
+      buildVoxelWorld();
+      if (startPedestal) startPedestal.visible = false;
+
+      // Set warna langit Zona 1
+      setZoneAtmosphere(1, true);
+
+      startScreen.classList.add("hidden");
+      endScreen.classList.add("hidden");
+      hudBar.classList.add("visible");
+
+      // Tampilkan transisi masuk Zona 1
+      showZoneTransition(1, () => {
+        startSkatingToCurrentGate();
+      });
+    }
+
+    function setZoneAtmosphere(zoneId, instant = false) {
+      const zInfo = ZONES[zoneId - 1];
+      if (!zInfo) return;
+      targetSkyColor.setHex(zInfo.skyColor);
+      targetFogColor.setHex(zInfo.fogColor);
+      if (instant) {
+        currentSkyColor.copy(targetSkyColor);
+        currentFogColor.copy(targetFogColor);
+        scene.background = currentSkyColor;
+        scene.fog.color.copy(currentFogColor);
+      }
+    }
+
+    function showZoneTransition(zoneId, onComplete) {
+      const zInfo = ZONES[zoneId - 1];
+      currentZoneId = zoneId;
+      setZoneAtmosphere(zoneId, false);
+      sound.playZoneChime();
+
+      hudZoneName.textContent = zInfo.name;
+      zoneOverlayBadge.textContent = `ZONA ${zInfo.id}`;
+      zoneOverlayTitle.textContent = zInfo.shortTitle;
+      zoneOverlayStory.textContent = zInfo.story;
+
+      questionBoard.classList.remove("visible");
+      answerBtnsContainer.classList.remove("visible");
+      zoneOverlay.classList.add("visible");
+      gameState = "ZONE_INTRO";
+
+      setTimeout(() => {
+        zoneOverlay.classList.remove("visible");
+        if (onComplete) onComplete();
+      }, 2200);
+    }
+
+    function startSkatingToCurrentGate() {
+      const qData = QUESTIONS[currentQuestionIndex];
+      hudZoneName.textContent = ZONES[qData.zone - 1].name;
+      hudQuestionProgress.textContent = `Soal ${currentQuestionIndex + 1} dari 20`;
+
+      questionBoard.classList.remove("visible");
+      answerBtnsContainer.classList.remove("visible");
+      feedbackBanner.classList.remove("visible");
+      hintBoxEl.classList.remove("visible");
+      hintBoxEl.textContent = "";
+
+      wrongAttemptsOnCurrent = 0;
+      currentWrongPicks = [];
+      inputLocked = false;
+      selectedLaneIndex = null;
+      cikoTargetX = 0; // Posisi tengah di antara jalur B dan C
+      cikoAnimState = "SKATE";
+      gameState = "SKATING";
+
+      // Munculkan HANYA gerbang untuk soal yang sedang aktif (naik dari tanah)
+      const activeRow = gateRows[currentQuestionIndex];
+      if (activeRow) {
+        activeRow.revealed = true;
+        activeRow.riseProgress = 0;
+        activeRow.group.position.y = -4.8;
+        activeRow.group.visible = true;
+      }
+    }
+
+    // Dipanggil otomatis ketika Ciko berhenti di garis start depan gerbang
+    function onArriveAtGate() {
+      cikoAnimState = "IDLE";
+      cikoBaseZ = cikoGroup.position.z;
+      cikoGroup.position.x = 0;
+      cikoTargetX = 0;
+      selectedLaneIndex = null; // Berdiri di TENGAH antara jalur B dan C
+      gameState = "WAITING_INPUT";
+      inputLocked = false;
+
+      const qData = QUESTIONS[currentQuestionIndex];
+
+      // Atur tampilan papan soal (soal cerita 19 & 20 vs soal angka 1-18)
+      if (currentQuestionIndex >= 18) {
+        questionBoard.classList.add("story-problem");
+      } else {
+        questionBoard.classList.remove("story-problem");
+      }
+
+      // Jika Zona 3 (Gua Angka Hilang), ganti simbol ☐ dengan kotak berkedip
+      if (qData.q.includes("☐")) {
+        const parts = qData.q.split("☐");
+        questionTextEl.innerHTML = `<span>${parts[0]}</span><span id="active-missing-box" class="missing-box">?</span><span>${parts[1]}</span>`;
+      } else {
+        questionTextEl.textContent = qData.q;
+      }
+
+      // Tombol MAJU nonaktif (abu-abu) sampai Ciko digeser ke salah satu jalur
+      btnMaju.disabled = true;
+      stopArrowBlinkCue();
+
+      questionBoard.classList.add("visible");
+      answerBtnsContainer.classList.add("visible");
+    }
+
+    function triggerArrowBlinkCue() {
+      btnLeft.classList.remove("blink-cue");
+      btnRight.classList.remove("blink-cue");
+      void btnLeft.offsetWidth;
+      btnLeft.classList.add("blink-cue");
+      btnRight.classList.add("blink-cue");
+    }
+
+    function stopArrowBlinkCue() {
+      btnLeft.classList.remove("blink-cue");
+      btnRight.classList.remove("blink-cue");
+    }
+
+    // Geser Ciko ke jalur kiri (-1) atau kanan (+1), otomatis melewati jalur yang sudah abu-abu
+    function shiftLane(direction) {
+      if (gameState !== "WAITING_INPUT" || inputLocked) return;
+
+      const currentRow = gateRows[currentQuestionIndex];
+      if (!currentRow) return;
+
+      const isLaneOpen = (idx) => {
+        if (idx < 0 || idx > 3) return false;
+        const g = currentRow.gates[OPT_KEYS[idx]];
+        return g && !g.disabled && !g.shattered;
+      };
+
+      let nextIndex = null;
+
+      if (selectedLaneIndex === null) {
+        // Ciko sedang di TENGAH (antara B=1 dan C=2)
+        if (direction < 0) {
+          // Cari ke kiri mulai dari B (1) lalu A (0); jika habis, cek sisi kanan
+          const order = [1, 0, 2, 3];
+          nextIndex = order.find(isLaneOpen) ?? null;
+        } else {
+          // Cari ke kanan mulai dari C (2) lalu D (3); jika habis, cek sisi kiri
+          const order = [2, 3, 1, 0];
+          nextIndex = order.find(isLaneOpen) ?? null;
+        }
+      } else {
+        // Ciko sudah berada di salah satu jalur, cari jalur aktif berikutnya sesuai arah
+        let probe = selectedLaneIndex + direction;
+        while (probe >= 0 && probe <= 3) {
+          if (isLaneOpen(probe)) {
+            nextIndex = probe;
+            break;
+          }
+          probe += direction;
+        }
+      }
+
+      if (nextIndex !== null && nextIndex !== selectedLaneIndex) {
+        selectedLaneIndex = nextIndex;
+        cikoTargetX = LANE_X[selectedLaneIndex];
+        btnMaju.disabled = false;
+        stopArrowBlinkCue();
+        sound.playSlide();
+      }
+    }
+
+    // Saat tombol "MAJU!" ditekan, Ciko meluncur maju menuju gerbang di jalurnya
+    function handleMajuAction() {
+      if (gameState !== "WAITING_INPUT" || inputLocked || selectedLaneIndex === null) return;
+
+      const currentRow = gateRows[currentQuestionIndex];
+      const optKey = OPT_KEYS[selectedLaneIndex];
+      const gateObj = currentRow ? currentRow.gates[optKey] : null;
+      if (!gateObj || gateObj.disabled) return;
+
+      inputLocked = true;
+      btnMaju.disabled = true;
+      stopArrowBlinkCue();
+
+      cikoTargetX = LANE_X[selectedLaneIndex];
+      cikoAnimState = "SKATE";
+      gameState = "CHARGING_GATE";
+    }
+
+    // Dipanggil saat Ciko tiba di gerbang yang dituju setelah menekan MAJU!
+    function resolveGateArrival() {
+      const optKey = OPT_KEYS[selectedLaneIndex];
+      const qData = QUESTIONS[currentQuestionIndex];
+      const currentRow = gateRows[currentQuestionIndex];
+      const gateObj = currentRow.gates[optKey];
+
+      if (optKey === qData.correct) {
+        // JAWABAN BENAR!
+        sound.playCorrect();
+
+        const isFirstTry = (wrongAttemptsOnCurrent === 0);
+        const chosenNumber = qData.options[optKey];
+
+        // Catat hasil soal ini ke log laporan
+        const qLog = questionLogs[currentQuestionIndex];
+        if (qLog) {
+          qLog.firstTryCorrect = isFirstTry;
+          qLog.wrongSelectedValues = [...currentWrongPicks];
+          qLog.attempts = wrongAttemptsOnCurrent + 1;
+        }
+
+        gateObj.willGiveFish = isFirstTry;
+        shatterGateIntoFish(gateObj, currentRow.zPos);
+
+        // Jika di Zona 3 (Gua Angka Hilang), terbangkan angka dari gerbang ke kotak ☐
+        const missingBox = document.getElementById("active-missing-box");
+        if (missingBox) {
+          const gateWorldPos = new THREE.Vector3(gateObj.group.position.x, 2.2, currentRow.zPos);
+          animateNumberIntoBox(chosenNumber, gateWorldPos, missingBox);
+        }
+
+        // Tampilkan pesan "Betul!" / "Betul! Kamu tidak menyerah!"
+        feedbackBanner.textContent = isFirstTry ? "Betul!" : "Betul! Kamu tidak menyerah!";
+        feedbackBanner.classList.add("visible");
+        answerBtnsContainer.classList.remove("visible");
+
+        // Ciko melompat sambil menoleh senang dan menembus gerbang
+        cikoAnimState = "HAPPY";
+        cikoStateTimer = 0;
+        gameState = "PASSING_GATE";
+      } else {
+        // JAWABAN BELUM TEPAT (JANGAN tulis kata "Salah"!)
+        wrongAttemptsOnCurrent++;
+        currentWrongPicks.push(qData.options[optKey]);
+        sound.playBoing();
+
+        // Gerbang memantul lembut ("boing") lalu berubah abu-abu dan tertutup
+        gateObj.disabled = true;
+        gateObj.boingTime = 0.65;
+
+        const greyMat = createMat(0x9e9e9e);
+        gateObj.frameMat = greyMat;
+        gateObj.frameMeshes.forEach(m => { m.material = greyMat; });
+        const greyTex = createGateSignTexture(optKey, gateObj.valText, "#9e9e9e", "#616161", true);
+        gateObj.doorPanel.material.map = greyTex;
+        gateObj.doorPanel.material.needsUpdate = true;
+        // Tutup rapat celah bawah panel gerbang abu-abu
+        gateObj.doorPanel.scale.set(2.15, 3.25, 0.34);
+        gateObj.doorPanel.position.set(0, 1.75, 0);
+
+        // Tampilkan petunjuk dari daftar soal di papan
+        hintBoxEl.textContent = `💡 Petunjuk: ${qData.hint}`;
+        hintBoxEl.classList.add("visible");
+
+        // Ciko terpental pelan dan otomatis meluncur MUNDUR kembali ke garis start di tengah
+        selectedLaneIndex = null;
+        cikoTargetX = 0;
+        cikoAnimState = "CONFUSED";
+        cikoStateTimer = 0.45;
+        gameState = "RETREATING_FROM_GATE";
+      }
+    }
+
+    function animateNumberIntoBox(numberText, gateWorldPos, targetBox) {
+      const projected = gateWorldPos.clone().project(camera);
+      const startX = (projected.x * 0.5 + 0.5) * window.innerWidth;
+      const startY = (-(projected.y * 0.5) + 0.5) * window.innerHeight;
+      const dstRect = targetBox.getBoundingClientRect();
+
+      const flyer = document.createElement("div");
+      flyer.className = "flying-item";
+      flyer.textContent = numberText;
+      flyer.style.left = `${startX - 28}px`;
+      flyer.style.top = `${startY - 28}px`;
+      flyer.style.fontSize = "44px";
+      flyer.style.color = "#9c36b5";
+      flyer.style.background = "#ffffff";
+      flyer.style.padding = "2px 16px";
+      flyer.style.borderRadius = "16px";
+      flyer.style.border = "3px solid #9c36b5";
+      flyer.style.boxShadow = "0 8px 20px rgba(0,0,0,0.25)";
+      document.body.appendChild(flyer);
+
+      requestAnimationFrame(() => {
+        const dx = (dstRect.left + dstRect.width / 2) - startX;
+        const dy = (dstRect.top + dstRect.height / 2) - startY;
+        flyer.style.transform = `translate(${dx}px, ${dy}px) scale(1.05)`;
+      });
+
+      setTimeout(() => {
+        flyer.remove();
+        if (targetBox) {
+          targetBox.textContent = numberText;
+          targetBox.classList.add("filled");
+        }
+      }, 600);
+    }
+
+    // Pecahkan gerbang menjadi ikan-ikan kecil yang melompat ke penghitung ikan
+    function shatterGateIntoFish(gateObj, rowZ) {
+      gateObj.shattered = true;
+      gateObj.group.visible = false;
+
+      const worldGatePos = new THREE.Vector3(gateObj.group.position.x, 2.0, rowZ);
+
+      // Buat 6 ikan 3D kecil yang melompat gembira di dunia 3D
+      for (let i = 0; i < 6; i++) {
+        const fish3D = buildSmallVoxelFish(i % 2 === 0 ? 0xff922b : 0xffd43b);
+        fish3D.position.copy(worldGatePos);
+        fish3D.position.x += (Math.random() - 0.5) * 1.4;
+        fish3D.position.y += (Math.random() - 0.5) * 1.0;
+        scene.add(fish3D);
+
+        flying3DFish.push({
+          mesh: fish3D,
+          vx: (Math.random() - 0.5) * 6,
+          vy: 5 + Math.random() * 4.5,
+          vz: (Math.random() - 0.5) * 4,
+          life: 0.9
+        });
+      }
+
+      // Jika benar di percobaan pertama, ikan terbang masuk ke penghitung ikan di kiri atas!
+      if (gateObj.willGiveFish) {
+        spawnUIFishToCounter(worldGatePos);
+      }
+    }
+
+    function spawnUIFishToCounter(worldPos) {
+      // Proyeksikan posisi 3D gerbang ke koordinat layar
+      const projected = worldPos.clone().project(camera);
+      const startX = (projected.x * 0.5 + 0.5) * window.innerWidth;
+      const startY = (-(projected.y * 0.5) + 0.5) * window.innerHeight;
+
+      const targetRect = fishCounterPill.getBoundingClientRect();
+      const endX = targetRect.left + targetRect.width / 2;
+      const endY = targetRect.top + targetRect.height / 2;
+
+      for (let i = 0; i < 3; i++) {
+        const fishEl = document.createElement("div");
+        fishEl.className = "flying-item";
+        fishEl.style.left = `${startX - 20 + (i - 1) * 24}px`;
+        fishEl.style.top = `${startY - 20 + (i % 2) * 16}px`;
+        fishEl.innerHTML = `
+          <svg width="42" height="42" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M52 32C52 32 62 20 62 16C62 12 54 22 46 26C39 16 25 14 14 22C5 28 2 32 2 32C2 32 5 36 14 42C25 50 39 48 46 38C54 42 62 52 62 48C62 44 52 32 52 32Z" fill="#FF922B" stroke="#D9480F" stroke-width="4" stroke-linejoin="round"/>
+            <circle cx="16" cy="29" r="4" fill="#183153"/>
+          </svg>
+        `;
+        document.body.appendChild(fishEl);
+
+        setTimeout(() => {
+          const dx = endX - (startX + (i - 1) * 24);
+          const dy = endY - (startY + (i % 2) * 16);
+          fishEl.style.transform = `translate(${dx}px, ${dy}px) scale(0.65)`;
+        }, 30 + i * 70);
+
+        setTimeout(() => {
+          fishEl.remove();
+          if (i === 0) {
+            fishCount++;
+            fishCountEl.textContent = String(fishCount);
+            fishCounterPill.classList.add("pop");
+            setTimeout(() => fishCounterPill.classList.remove("pop"), 260);
+          }
+        }, 680 + i * 70);
+      }
+    }
+
+    function advanceToNextQuestionOrPalace() {
+      feedbackBanner.classList.remove("visible");
+      questionBoard.classList.remove("visible");
+
+      if (currentQuestionIndex + 1 < QUESTIONS.length) {
+        const prevZone = QUESTIONS[currentQuestionIndex].zone;
+        currentQuestionIndex++;
+        const nextZone = QUESTIONS[currentQuestionIndex].zone;
+
+        if (nextZone !== prevZone) {
+          // Masuk Zona Baru!
+          showZoneTransition(nextZone, () => {
+            startSkatingToCurrentGate();
+          });
+        } else {
+          startSkatingToCurrentGate();
+        }
+      } else {
+        // Semua 20 soal selesai! Ciko meluncur masuk ke Istana Ikan!
+        cikoTargetX = 0;
+        cikoAnimState = "HAPPY";
+        gameState = "TO_PALACE";
+      }
+    }
+
+    function showEndingCelebration() {
+      gameState = "END";
+      cikoAnimState = "HAPPY";
+      gameDurationSeconds = Math.max(1, Math.round((Date.now() - gameStartTimeMs) / 1000));
+
+      hudBar.classList.remove("visible");
+      questionBoard.classList.remove("visible");
+      answerBtnsContainer.classList.remove("visible");
+      feedbackBanner.classList.remove("visible");
+
+      document.getElementById("final-fish-count").textContent = String(fishCount);
+
+      // Hitung jumlah benar di percobaan pertama untuk menentukan bintang (1 sampai 3)
+      const firstTryCount = questionLogs.filter(l => l.firstTryCorrect).length;
+      let starsEarned = 1;
+      if (firstTryCount >= 17) starsEarned = 3;
+      else if (firstTryCount >= 12) starsEarned = 2;
+
+      const starsContainer = document.getElementById("end-stars-container");
+      starsContainer.innerHTML = "";
+      for (let s = 1; s <= 3; s++) {
+        const starSpan = document.createElement("span");
+        starSpan.className = s <= starsEarned ? "star-icon earned" : "star-icon empty";
+        starSpan.textContent = "★";
+        if (s <= starsEarned) {
+          starSpan.style.animationDelay = `${(s - 1) * 0.16}s`;
+        }
+        starsContainer.appendChild(starSpan);
+      }
+
+      OFI.selesai(firstTryCount, QUESTIONS.length);
+      populateTeacherReport();
+      endScreen.classList.remove("hidden");
+
+      sound.playVictoryFanfare();
+      spawnConfetti();
+    }
+
+    // Fungsi Pengelolaan Confetti
+    function clearConfetti() {
+      const container = document.getElementById("confetti-container");
+      if (container) container.innerHTML = "";
+    }
+
+    function spawnConfetti() {
+      const container = document.getElementById("confetti-container");
+      if (!container) return;
+      clearConfetti();
+
+      const colors = ["#ff5252", "#29b6f6", "#ffca28", "#66bb6a", "#cc5de8", "#ff922b"];
+      for (let i = 0; i < 45; i++) {
+        const piece = document.createElement("div");
+        piece.className = "confetti-piece";
+        piece.style.left = `${Math.random() * 100}%`;
+        piece.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+        piece.style.animationDuration = `${2.2 + Math.random() * 2.5}s`;
+        piece.style.animationDelay = `${Math.random() * 1.5}s`;
+        container.appendChild(piece);
+      }
+    }
+
+    /*************************************************************************
+     * PEMBUATAN LAPORAN UNTUK GURU & PENGIRIMAN WHATSAPP
+     *************************************************************************/
+    const ZONE_REPORT_LABELS = [
+      { id: 1, label: "Zona 1 Penjumlahan", total: 6 },
+      { id: 2, label: "Zona 2 Pengurangan", total: 6 },
+      { id: 3, label: "Zona 3 Angka Hilang", total: 6 },
+      { id: 4, label: "Zona 4 Soal Cerita", total: 2 }
+    ];
+
+    function formatQuestionForReport(rawQ) {
+      return rawQ.replace(/\s*=\s*\.\.\.$/, "");
+    }
+
+    function formatDurationText(totalSec) {
+      const mins = Math.floor(totalSec / 60);
+      const secs = totalSec % 60;
+      if (mins <= 0) return `${secs} detik`;
+      return `${mins} menit ${secs} detik`;
+    }
+
+    function formatDateIndo(dateObj) {
+      const months = [
+        "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+        "Juli", "Agustus", "September", "Oktober", "November", "Desember"
+      ];
+      return `${dateObj.getDate()} ${months[dateObj.getMonth()]} ${dateObj.getFullYear()}`;
+    }
+
+    function buildTeacherReportData() {
+      const firstTryCount = questionLogs.filter(l => l.firstTryCorrect).length;
+      const score = Math.round((firstTryCount / 20) * 100);
+      const dateStr = formatDateIndo(new Date());
+      const durationStr = formatDurationText(gameDurationSeconds);
+
+      const zoneRecap = (OFI.bank ? ZONA_LAPORAN : ZONE_REPORT_LABELS).map(z => {
+        const correctInZone = questionLogs.filter(l => l.zone === z.id && l.firstTryCorrect).length;
+        return `${z.label}: ${correctInZone}/${z.total}`;
+      });
+
+      const notFirstTryLogs = questionLogs.filter(l => !l.firstTryCorrect && l.attempts > 0);
+
+      // Baris untuk tampilan di panel Guru
+      const panelWrongLines = notFirstTryLogs.map(l => {
+        const cleanQ = formatQuestionForReport(l.questionText);
+        const pickedStr = l.wrongSelectedValues.join(", ");
+        return `Soal ${l.number}: ${cleanQ} | dipilih: ${pickedStr} | benar: ${l.correctAnswerText} | percobaan: ${l.attempts}`;
+      });
+
+      // Baris untuk pesan WhatsApp Guru
+      const waWrongLines = notFirstTryLogs.map(l => {
+        const cleanQ = formatQuestionForReport(l.questionText);
+        const pickedStr = l.wrongSelectedValues.join(", ");
+        return `- Soal ${l.number}: ${cleanQ} | dipilih ${pickedStr} | benar ${l.correctAnswerText}`;
+      });
+
+      const plainTextLines = [
+        "Laporan Game Kucing Meluncur",
+        `Nama: ${playerName}`,
+        `Tanggal: ${dateStr}`,
+        `Lama bermain: ${durationStr}`,
+        `Nilai: ${score}`,
+        ...zoneRecap,
+        "Perlu diulang:",
+        ...(waWrongLines.length > 0 ? waWrongLines : ["- Tidak ada (Semua benar di percobaan pertama)"])
+      ];
+
+      return {
+        playerName,
+        dateStr,
+        durationStr,
+        score,
+        zoneRecap,
+        panelWrongLines,
+        plainText: plainTextLines.join("\n")
+      };
+    }
+
+    function populateTeacherReport() {
+      const data = buildTeacherReportData();
+
+      document.getElementById("rep-player-name").textContent = data.playerName;
+      document.getElementById("rep-date").textContent = data.dateStr;
+      document.getElementById("rep-duration").textContent = data.durationStr;
+      document.getElementById("rep-score").textContent = String(data.score);
+
+      const zoneSummaryEl = document.getElementById("rep-zone-summary");
+      zoneSummaryEl.innerHTML = "";
+      data.zoneRecap.forEach(line => {
+        const item = document.createElement("div");
+        item.textContent = line;
+        zoneSummaryEl.appendChild(item);
+      });
+
+      const wrongListEl = document.getElementById("rep-wrong-questions");
+      wrongListEl.innerHTML = "";
+      if (data.panelWrongLines.length === 0) {
+        wrongListEl.classList.add("all-correct");
+        const okDiv = document.createElement("div");
+        okDiv.textContent = "Hebat! Semua 20 soal dijawab benar pada percobaan pertama.";
+        wrongListEl.appendChild(okDiv);
+      } else {
+        wrongListEl.classList.remove("all-correct");
+        data.panelWrongLines.forEach(line => {
+          const row = document.createElement("div");
+          row.textContent = line;
+          wrongListEl.appendChild(row);
+        });
+      }
+    }
+
+    function copyReportToClipboard() {
+      const data = buildTeacherReportData();
+      const copyBtn = document.getElementById("copy-report-btn");
+
+      const tempArea = document.createElement("textarea");
+      tempArea.value = data.plainText;
+      tempArea.style.position = "fixed";
+      tempArea.style.left = "-9999px";
+      document.body.appendChild(tempArea);
+      tempArea.focus();
+      tempArea.select();
+
+      try {
+        document.execCommand("copy");
+        copyBtn.textContent = "✅ Laporan Tersalin!";
+        setTimeout(() => {
+          copyBtn.textContent = "📄 Salin Laporan";
+        }, 2000);
+      } catch (err) {
+        copyBtn.textContent = "Gagal Menyalin";
+      } finally {
+        document.body.removeChild(tempArea);
+      }
+    }
+
+    function sendReportToWhatsApp() {
+      const data = buildTeacherReportData();
+      const encodedText = encodeURIComponent(data.plainText);
+      const waUrl = `https://wa.me/?text=${encodedText}`;
+      window.open(waUrl, "_blank", "noopener,noreferrer");
+    }
+
+    /*************************************************************************
+     * LOOP ANIMASI UTAMA THREE.JS
+     *************************************************************************/
+    let lastTime = 0;
+
+    function animate(currentTime) {
+      requestAnimationFrame(animate);
+
+      const dt = Math.min((currentTime - lastTime) / 1000, 0.1);
+      lastTime = currentTime;
+      const elapsed = currentTime * 0.001;
+
+      // Interpolasi warna langit & kabut secara halus antar zona
+      currentSkyColor.lerp(targetSkyColor, dt * 2.5);
+      currentFogColor.lerp(targetFogColor, dt * 2.5);
+      if (scene) {
+        scene.background = currentSkyColor;
+        if (scene.fog) scene.fog.color.copy(currentFogColor);
+      }
+
+      updateCamera(dt);
+      updateWorldElements(dt, elapsed);
+
+      // Rotasi Ciko pelan di layar pembuka
+      if (gameState === "START") {
+        if (cikoGroup) {
+          cikoGroup.rotation.y = elapsed * 0.8;
+          cikoBodyPivot.position.y = Math.sin(elapsed * 4) * 0.06;
+          cikoTailPivot.rotation.z = Math.sin(elapsed * 5) * 0.3;
+          cikoWheels.forEach(w => { w.rotation.x -= dt * 6; });
+        }
+        if (renderer && scene && camera) {
+          renderer.render(scene, camera);
+        }
+        return;
+      }
+
+      // Animasi gerak Ciko sesuai state permainan
+      if (gameState === "SKATING") {
+        const targetRow = gateRows[currentQuestionIndex];
+        const stopZ = targetRow.zPos + STOP_DISTANCE_BEFORE_GATE;
+        const speed = 13.5;
+
+        cikoGroup.position.x += (cikoTargetX - cikoGroup.position.x) * Math.min(1, dt * 8);
+        cikoGroup.position.z -= speed * dt;
+        sound.playSkateStep(dt);
+
+        if (cikoGroup.position.z <= stopZ) {
+          cikoGroup.position.z = stopZ;
+          onArriveAtGate();
+        }
+      }
+
+      // Menunggu input di garis start: Ciko bisa bergeser kiri/kanan dengan mulus
+      else if (gameState === "WAITING_INPUT") {
+        const dx = cikoTargetX - cikoGroup.position.x;
+        cikoGroup.position.x += dx * Math.min(1, dt * 12);
+        if (Math.abs(dx) > 0.04) {
+          cikoWheels.forEach(w => { w.rotation.x -= dt * 14; });
+        }
+      }
+
+      // Pemain menekan MAJU: Ciko meluncur maju dari garis start ke gerbang yang dipilih
+      else if (gameState === "CHARGING_GATE") {
+        const targetRow = gateRows[currentQuestionIndex];
+        const optKey = OPT_KEYS[selectedLaneIndex];
+        const isCorrectGate = (optKey === QUESTIONS[currentQuestionIndex].correct);
+        const triggerZ = isCorrectGate ? (targetRow.zPos + 1.0) : (targetRow.zPos + 1.45);
+
+        cikoGroup.position.x += (cikoTargetX - cikoGroup.position.x) * Math.min(1, dt * 14);
+        cikoGroup.position.z -= 15.0 * dt;
+        sound.playSkateStep(dt);
+
+        if (cikoGroup.position.z <= triggerZ) {
+          cikoGroup.position.z = triggerZ;
+          resolveGateArrival();
+        }
+      }
+
+      // Jika gerbang keliru: Ciko terpental pelan dan otomatis meluncur MUNDUR ke tengah garis start
+      else if (gameState === "RETREATING_FROM_GATE") {
+        cikoGroup.position.z += 11.2 * dt;
+        cikoGroup.position.x += (0 - cikoGroup.position.x) * Math.min(1, dt * 6.5);
+        sound.playSkateStep(dt);
+
+        if (cikoGroup.position.z >= cikoBaseZ) {
+          cikoGroup.position.z = cikoBaseZ;
+          cikoGroup.position.x = 0;
+          cikoTargetX = 0;
+          selectedLaneIndex = null;
+          cikoHeadGroup.rotation.z = 0;
+          cikoBodyPivot.position.y = 0;
+          cikoBodyPivot.rotation.z = 0;
+          cikoAnimState = "IDLE";
+          gameState = "WAITING_INPUT";
+          inputLocked = false;
+          btnMaju.disabled = true;
+          triggerArrowBlinkCue();
+        }
+      }
+
+      // Menembus gerbang yang benar sambil melompat senang lalu lanjut ke soal berikutnya
+      else if (gameState === "PASSING_GATE") {
+        const targetRow = gateRows[currentQuestionIndex];
+        const passTargetZ = targetRow.zPos - 4.4;
+
+        cikoGroup.position.x += (cikoTargetX - cikoGroup.position.x) * Math.min(1, dt * 10);
+        cikoGroup.position.z -= 12.5 * dt;
+        sound.playSkateStep(dt);
+
+        if (cikoGroup.position.z <= passTargetZ) {
+          advanceToNextQuestionOrPalace();
+        }
+      }
+
+      // Meluncur masuk ke Istana Ikan setelah soal ke-20
+      else if (gameState === "TO_PALACE") {
+        const palaceStopZ = -587;
+        cikoGroup.position.x += (0 - cikoGroup.position.x) * Math.min(1, dt * 6);
+        cikoGroup.position.z -= 14.0 * dt;
+        sound.playSkateStep(dt);
+
+        if (cikoGroup.position.z <= palaceStopZ) {
+          cikoGroup.position.z = palaceStopZ;
+          showEndingCelebration();
+        }
+      }
+
+      // Animasi ekor bergoyang pelan ke kiri-kanan
+      cikoTailPivot.rotation.z = Math.sin(elapsed * 5.5) * 0.32;
+      cikoTailPivot.rotation.y = Math.cos(elapsed * 5.5) * 0.22;
+
+      if (cikoAnimState === "SKATE") {
+        cikoBodyPivot.position.y = Math.abs(Math.sin(elapsed * 9)) * 0.12;
+        cikoBodyPivot.rotation.z = Math.sin(elapsed * 4.5) * 0.08;
+        cikoHeadGroup.rotation.z = -Math.sin(elapsed * 4.5) * 0.05;
+
+        cikoLegs.forEach((leg, idx) => {
+          const dir = idx % 2 === 0 ? 1 : -1;
+          leg.position.y = leg.userData.baseY;
+          leg.position.z = leg.userData.baseZ + Math.sin(elapsed * 9) * 0.18 * dir;
+        });
+        cikoWheels.forEach(w => { w.rotation.x -= dt * 15; });
+      } else if (cikoAnimState === "HAPPY") {
+        const jumpY = Math.abs(Math.sin(elapsed * 14)) * 0.55;
+        cikoBodyPivot.position.y = jumpY;
+        cikoBodyPivot.rotation.z = Math.sin(elapsed * 7) * 0.08;
+        cikoHeadGroup.rotation.z = Math.sin(elapsed * 7) * 0.06;
+
+        cikoLegs.forEach((leg) => {
+          leg.position.y = leg.userData.baseY + jumpY * 0.85;
+          leg.position.z = leg.userData.baseZ;
+        });
+        cikoWheels.forEach(w => { w.rotation.x -= dt * 16; });
+      } else if (cikoAnimState === "CONFUSED") {
+        cikoStateTimer = Math.max(0, cikoStateTimer - dt);
+        const bounce = Math.sin((cikoStateTimer / 0.45) * Math.PI) * 0.42;
+        cikoBodyPivot.position.y = Math.max(0, bounce);
+        cikoHeadGroup.rotation.z = 0.36;
+        cikoBodyPivot.rotation.z = Math.sin(elapsed * 10) * 0.06;
+        cikoWheels.forEach(w => { w.rotation.x += dt * 14; });
+      } else {
+        const slideDx = cikoTargetX - cikoGroup.position.x;
+        const slideTilt = Math.max(-0.22, Math.min(0.22, -slideDx * 0.14));
+        cikoBodyPivot.position.y = Math.sin(elapsed * 3.5) * 0.04 + Math.min(0.1, Math.abs(slideDx) * 0.06);
+        cikoBodyPivot.rotation.z = slideTilt;
+        cikoHeadGroup.rotation.z = Math.sin(elapsed * 2.2) * 0.03 - slideTilt * 0.4;
+        cikoLegs.forEach((leg) => {
+          leg.position.set(leg.userData.baseX, leg.userData.baseY, leg.userData.baseZ);
+        });
+      }
+
+      if (renderer && scene && camera) {
+        renderer.render(scene, camera);
+      }
+    }
+
+    function updateWorldElements(dt, elapsed) {
+      const cikoZ = cikoGroup ? cikoGroup.position.z : 0;
+
+      // Culling chunk lingkungan agar performa lancar di HP biasa
+      for (let i = 0; i < envChunks.length; i++) {
+        const ch = envChunks[i];
+        const dist = ch.z - cikoZ;
+        ch.group.visible = (dist < 32 && dist > -115);
+      }
+
+      // Tampilkan HANYA gerbang untuk soal yang sedang aktif, dengan animasi naik dari tanah
+      const showActiveGate = (
+        gameState === "SKATING" ||
+        gameState === "WAITING_INPUT" ||
+        gameState === "CHARGING_GATE" ||
+        gameState === "RETREATING_FROM_GATE" ||
+        gameState === "PASSING_GATE"
+      );
+
+      for (let i = 0; i < gateRows.length; i++) {
+        const row = gateRows[i];
+        const isCurrentActive = (i === currentQuestionIndex && showActiveGate && row.revealed);
+        row.group.visible = isCurrentActive;
+
+        if (isCurrentActive) {
+          // Animasi gerbang naik dari tanah saat baru aktif
+          if (row.riseProgress < 1) {
+            row.riseProgress = Math.min(1, row.riseProgress + dt * 2.2);
+            const t = row.riseProgress;
+            const easeOutBack = 1 + 1.7 * Math.pow(t - 1, 3) + 0.7 * Math.pow(t - 1, 2);
+            row.group.position.y = -4.8 * (1 - easeOutBack);
+          } else {
+            row.group.position.y = 0;
+          }
+
+          OPT_KEYS.forEach((k, idx) => {
+            const g = row.gates[k];
+            const isSelectedLane = (
+              selectedLaneIndex === idx &&
+              !g.disabled &&
+              !g.shattered &&
+              (gameState === "WAITING_INPUT" || gameState === "CHARGING_GATE")
+            );
+
+            if (g.boingTime > 0) {
+              g.boingTime = Math.max(0, g.boingTime - dt);
+              const s = 1 + Math.sin(g.boingTime * 28) * 0.22 * (g.boingTime / 0.65);
+              g.group.scale.set(s, 1 / Math.sqrt(s), s);
+              g.group.position.y = 0;
+              if (g.frameMat) g.frameMat.emissive.setHex(0x000000);
+            } else if (isSelectedLane) {
+              // Gerbang di jalur yang sedang ditempati Ciko menyala & membesar sedikit
+              const pulseScale = 1.11 + Math.sin(elapsed * 7) * 0.025;
+              g.group.scale.set(pulseScale, pulseScale, pulseScale);
+              g.group.position.y = 0.16;
+              if (g.frameMat) g.frameMat.emissive.setHex(0x3b3b3b);
+            } else {
+              g.group.scale.set(1, 1, 1);
+              g.group.position.y = 0;
+              if (g.frameMat) g.frameMat.emissive.setHex(0x000000);
+            }
+          });
+        }
+      }
+
+      // Animasi ikan kecil melompat dari air di Zona 2 (Jembatan Kurang-Kurang)
+      for (let i = 0; i < jumpingRiverFish.length; i++) {
+        const rf = jumpingRiverFish[i];
+        const cycle = (elapsed * 2.2 + rf.phase) % 4.5;
+        if (cycle < Math.PI) {
+          rf.mesh.visible = true;
+          rf.mesh.position.y = -1.6 + Math.sin(cycle) * 2.4;
+          rf.mesh.position.x = rf.baseX + Math.cos(cycle) * 1.1;
+          rf.mesh.rotation.z = -Math.cos(cycle) * 0.75;
+        } else {
+          rf.mesh.visible = false;
+        }
+      }
+
+      // Animasi kristal menyala lembut di Zona 3 (Gua Angka Hilang)
+      for (let i = 0; i < caveCrystals.length; i++) {
+        const cr = caveCrystals[i];
+        cr.mesh.position.y = 0.2 + Math.sin(elapsed * 2.5 + cr.phase) * 0.12;
+      }
+
+      // Animasi ikan pesta di Istana Ikan
+      for (let i = 0; i < palaceFishGroup.length; i++) {
+        const pf = palaceFishGroup[i];
+        pf.mesh.position.y = pf.baseY + Math.abs(Math.sin(elapsed * 5 + pf.phase)) * 1.25;
+        pf.mesh.rotation.y = elapsed * 2.5 + pf.phase;
+      }
+
+      // Animasi pecahan ikan 3D saat gerbang terbuka
+      for (let i = flying3DFish.length - 1; i >= 0; i--) {
+        const item = flying3DFish[i];
+        item.life -= dt;
+        item.mesh.position.x += item.vx * dt;
+        item.mesh.position.y += item.vy * dt;
+        item.mesh.position.z += item.vz * dt;
+        item.vy -= 12 * dt;
+        item.mesh.rotation.z += dt * 8;
+        item.mesh.rotation.y += dt * 6;
+
+        if (item.life <= 0) {
+          scene.remove(item.mesh);
+          flying3DFish.splice(i, 1);
+        }
+      }
+    }
+
+    /*************************************************************************
+     * EVENT LISTENERS UI
+     *************************************************************************/
+    window.addEventListener("load", () => {
+      initThree();
+
+      // Tombol "Ayo Main!" & "Main Lagi"
+      document.getElementById("start-btn").addEventListener("click", handleStartButtonClick);
+      document.getElementById("replay-btn").addEventListener("click", startGame);
+
+      // Tekan Enter di kotak nama langsung memulai permainan
+      playerNameInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          handleStartButtonClick();
+        }
+      });
+      playerNameInput.addEventListener("input", () => {
+        if (playerNameInput.value.trim().length > 0) {
+          nameErrorMsg.classList.remove("visible");
+        }
+      });
+
+      // Tombol & Panel Laporan untuk Guru
+      document.getElementById("teacher-report-btn").addEventListener("click", () => {
+        populateTeacherReport();
+        teacherReportModal.classList.add("visible");
+      });
+      document.getElementById("close-report-btn").addEventListener("click", () => {
+        teacherReportModal.classList.remove("visible");
+      });
+      teacherReportModal.addEventListener("click", (e) => {
+        if (e.target === teacherReportModal) {
+          teacherReportModal.classList.remove("visible");
+        }
+      });
+      document.getElementById("send-wa-btn").addEventListener("click", sendReportToWhatsApp);
+      document.getElementById("copy-report-btn").addEventListener("click", copyReportToClipboard);
+
+      // Tombol Mute 🔊 / 🔇
+      const muteBtn = document.getElementById("mute-btn");
+      muteBtn.addEventListener("click", () => {
+        const isMuted = sound.toggleMute();
+        muteBtn.textContent = isMuted ? "🔇" : "🔊";
+      });
+
+      // Kontrol 3 Tombol di Bawah Layar: ◀ (Kiri), MAJU!, ▶ (Kanan)
+      btnLeft.addEventListener("click", () => shiftLane(-1));
+      btnRight.addEventListener("click", () => shiftLane(1));
+      btnMaju.addEventListener("click", handleMajuAction);
+
+      // Kontrol Keyboard untuk Laptop/PC (Panah Kiri/Kanan, Spasi / Panah Atas untuk MAJU!)
+      window.addEventListener("keydown", (e) => {
+        if (gameState !== "WAITING_INPUT" || inputLocked) return;
+        if (document.activeElement === playerNameInput) return;
+
+        if (e.key === "ArrowLeft") {
+          e.preventDefault();
+          shiftLane(-1);
+        } else if (e.key === "ArrowRight") {
+          e.preventDefault();
+          shiftLane(1);
+        } else if (e.key === " " || e.key === "ArrowUp") {
+          e.preventDefault();
+          handleMajuAction();
+        }
+      });
+
+      // Kontrol Swipe Kiri/Kanan di Layar HP/Tablet
+      let touchStartX = null;
+      let touchStartY = null;
+
+      window.addEventListener("touchstart", (e) => {
+        if (gameState !== "WAITING_INPUT" || inputLocked) return;
+        if (e.touches && e.touches.length === 1) {
+          touchStartX = e.touches[0].clientX;
+          touchStartY = e.touches[0].clientY;
+        }
+      }, { passive: true });
+
+      window.addEventListener("touchend", (e) => {
+        if (touchStartX === null || touchStartY === null) return;
+        if (gameState === "WAITING_INPUT" && !inputLocked && e.changedTouches && e.changedTouches.length > 0) {
+          const dx = e.changedTouches[0].clientX - touchStartX;
+          const dy = e.changedTouches[0].clientY - touchStartY;
+          if (Math.abs(dx) > 32 && Math.abs(dx) > Math.abs(dy)) {
+            if (dx < 0) shiftLane(-1);
+            else shiftLane(1);
+          }
+        }
+        touchStartX = null;
+        touchStartY = null;
+      }, { passive: true });
+
+      // Mulai loop animasi
+      lastTime = performance.now();
+      requestAnimationFrame(animate);
+    });
+  </script>
+</body>
+</html>
